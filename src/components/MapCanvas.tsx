@@ -12,7 +12,7 @@ import { Style, Stroke, Fill, Text, Icon } from 'ol/style';
 import Point from 'ol/geom/Point';
 import type { CatalogItem } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
-import { deserializeFeatures, getLayerSource } from '@/lib/utils';
+import { deserializeFeatures, getLayerSource, getGeometryTypeForItem } from '@/lib/utils';
 interface MapCanvasProps {
   activeTool: string;
   onFeaturesChange?: (features: any[]) => void;
@@ -26,9 +26,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const mapInstance = useRef<Map | null>(null);
   const vectorSource = useRef<VectorSource>(new VectorSource());
   const pinSource = useRef<VectorSource>(new VectorSource());
-  const baseLayerRef = useRef<TileLayer<OSM> | TileLayer<any> | null>(null);
+  const baseLayerRef = useRef<TileLayer<any> | null>(null);
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
-  // Handle Initial Data
   useEffect(() => {
     if (initialData && vectorSource.current) {
       const features = deserializeFeatures(initialData);
@@ -36,38 +35,26 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       vectorSource.current.addFeatures(features);
     }
   }, [initialData]);
-  // Handle Layer Settings
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
-    // Update Base Layer
     if (baseLayerRef.current) {
-      const source = layerSettings.baseLayer === 'ign-ortho' 
-        ? getLayerSource('ign-ortho') 
+      const source = layerSettings.baseLayer === 'ign-ortho'
+        ? getLayerSource('ign-ortho')
         : new OSM();
       baseLayerRef.current.setSource(source as any);
     }
-    // Update Cadastre Overlay
     if (cadastreLayerRef.current) {
       cadastreLayerRef.current.setVisible(layerSettings.showCadastre);
       cadastreLayerRef.current.setOpacity(layerSettings.cadastreOpacity);
     }
   }, [layerSettings]);
-  // Handle Location Search
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
       const view = mapInstance.current.getView();
       const coords = fromLonLat(targetLocation.coords);
-      view.animate({
-        center: coords,
-        zoom: 20,
-        duration: 1500
-      });
-      // Add temporary pin
-      const pin = new Feature({
-        geometry: new Point(coords),
-        name: targetLocation.name
-      });
+      view.animate({ center: coords, zoom: 20, duration: 1500 });
+      const pin = new Feature({ geometry: new Point(coords), name: targetLocation.name });
       pin.setStyle(new Style({
         image: new Icon({
           src: 'https://cdn-icons-png.flaticon.com/512/684/684908.png',
@@ -77,13 +64,10 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }));
       pinSource.current.clear();
       pinSource.current.addFeature(pin);
-      const timeout = setTimeout(() => {
-        pinSource.current.clear();
-      }, 5000);
+      const timeout = setTimeout(() => pinSource.current.clear(), 5000);
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
-  // Handle Tool Changes
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
@@ -91,7 +75,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       .filter(i => i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap)
       .forEach(i => map.removeInteraction(i));
     if (activeTool === 'draw') {
-      const draw = new Draw({ source: vectorSource.current, type: 'Polygon' });
+      const type = activeCatalogItem ? getGeometryTypeForItem(activeCatalogItem.category) : 'Polygon';
+      const draw = new Draw({ source: vectorSource.current, type: type as any });
       map.addInteraction(draw);
       draw.on('drawend', (event) => {
         if (activeCatalogItem) {
@@ -105,6 +90,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         }
         setTimeout(() => onFeaturesChange?.(vectorSource.current.getFeatures()), 100);
       });
+      const snap = new Snap({ source: vectorSource.current });
+      map.addInteraction(snap);
     } else if (activeTool === 'select') {
       const select = new Select();
       const modify = new Modify({ features: select.getFeatures() });
@@ -114,10 +101,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       map.addInteraction(snap);
       modify.on('modifyend', () => onFeaturesChange?.(vectorSource.current.getFeatures()));
     } else if (activeTool === 'erase') {
-      const select = new Select();
+      const select = new Select({ multi: true });
       map.addInteraction(select);
       select.on('select', (e) => {
-        e.selected.forEach(f => vectorSource.current.removeFeature(f));
+        e.selected.forEach(f => {
+          vectorSource.current.removeFeature(f);
+        });
         select.getFeatures().clear();
         onFeaturesChange?.(vectorSource.current.getFeatures());
       });
@@ -131,34 +120,49 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         const cat = feature.get('category');
         const icon = feature.get('icon') || '';
         const name = feature.get('name') || '';
+        const geometry = feature.getGeometry();
         let color = '#8B5A2B';
         if (cat === 'plant') color = '#2D5A27';
         if (cat === 'water') color = '#3498DB';
         if (cat === 'structure') color = '#5D3A1A';
+        const textStyle = new Text({
+          text: `${icon} ${name}`.trim(),
+          font: '14px Fredericka the Great, cursive',
+          fill: new Fill({ color }),
+          stroke: new Stroke({ color: '#fff', width: 3 }),
+          offsetY: geometry?.getType() === 'Point' ? -30 : -15,
+          overflow: true
+        });
+        if (geometry?.getType() === 'Point') {
+          return new Style({
+            text: textStyle,
+            image: new Text({
+              text: icon,
+              font: '32px serif',
+              offsetY: -10
+            })
+          });
+        }
         return new Style({
-          stroke: new Stroke({ color, width: 3, lineDash: [6, 6] }),
+          stroke: new Stroke({ 
+            color, 
+            width: 3, 
+            lineDash: [4, 8, 2, 8] 
+          }),
           fill: new Fill({ color: color + '33' }),
-          text: new Text({
-            text: `${icon} ${name}`.trim(),
-            font: '14px Fredericka the Great, cursive',
-            fill: new Fill({ color }),
-            stroke: new Stroke({ color: '#fff', width: 2 }),
-            offsetY: -15,
-            overflow: true
-          })
+          text: textStyle
         });
       }
     });
-    const pinLayer = new VectorLayer({ source: pinSource.current });
     baseLayerRef.current = new TileLayer({ source: new OSM() });
-    cadastreLayerRef.current = new TileLayer({ 
+    cadastreLayerRef.current = new TileLayer({
       source: getLayerSource('cadastre') as any,
       visible: false,
       opacity: 0.5
     });
     const map = new Map({
       target: mapElement.current,
-      layers: [baseLayerRef.current, cadastreLayerRef.current, vectorLayer, pinLayer],
+      layers: [baseLayerRef.current, cadastreLayerRef.current, vectorLayer, new VectorLayer({ source: pinSource.current })],
       view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 19, maxZoom: 22 }),
       controls: defaultControls({ zoom: false, rotate: false }),
     });

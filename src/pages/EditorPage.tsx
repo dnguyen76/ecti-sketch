@@ -1,16 +1,17 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
 import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2 } from 'lucide-react';
+import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn, serializeFeatures } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project, CatalogItem } from '@shared/types';
+import { useIsMobile } from '@/hooks/use-mobile';
 export interface LayerSettings {
   baseLayer: 'osm' | 'ign-ortho';
   showCadastre: boolean;
@@ -18,9 +19,11 @@ export interface LayerSettings {
 }
 export function EditorPage() {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const { id } = useParams<{ id: string }>();
   const [activeTool, setActiveTool] = useState('select');
   const [sidebarTab, setSidebarTab] = useState<'catalog' | 'layers'>('catalog');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
   const [selectedCatalogItem, setSelectedCatalogItem] = useState<CatalogItem | null>(null);
   const [features, setFeatures] = useState<any[]>([]);
   const [targetLocation, setTargetLocation] = useState<{ coords: [number, number], name: string } | null>(null);
@@ -39,7 +42,7 @@ export function EditorPage() {
       method: 'PUT',
       body: JSON.stringify({ designData }),
     }),
-    onSuccess: () => toast.success('Design saved'),
+    onSuccess: () => toast.success('Design saved successfully'),
     onError: () => toast.error('Failed to save design')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
@@ -47,21 +50,21 @@ export function EditorPage() {
   }, []);
   const handleSave = () => {
     if (!id) return;
-    const geojson = serializeFeatures(features);
-    saveMutation.mutate(geojson);
+    saveMutation.mutate(serializeFeatures(features));
   };
   const tools = [
-    { id: 'select', icon: MousePointer2, label: 'Select & Move' },
-    { id: 'draw', icon: Pencil, label: 'Sketch Zone' },
-    { id: 'erase', icon: Eraser, label: 'Erase Elements' },
-    { id: 'layers', icon: Layers, label: 'Map Layers' },
+    { id: 'select', icon: MousePointer2, label: 'Select' },
+    { id: 'draw', icon: Pencil, label: 'Draw' },
+    { id: 'erase', icon: Eraser, label: 'Erase' },
+    { id: 'layers', icon: Layers, label: 'Layers' },
   ];
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
       setSidebarTab('layers');
+      setIsSidebarOpen(true);
     } else {
       setActiveTool(toolId);
-      setSidebarTab('catalog');
+      if (toolId === 'draw') setIsSidebarOpen(true);
     }
   };
   if (isLoading) return (
@@ -82,41 +85,51 @@ export function EditorPage() {
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
-      <header className="absolute top-4 left-4 right-4 z-20 flex justify-between items-start pointer-events-none gap-4">
-        <div className="flex gap-4 pointer-events-auto items-center">
+      <header className="absolute top-4 left-4 right-4 z-30 flex justify-between items-center pointer-events-none gap-2">
+        <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-xl">
           <Button
             variant="outline"
             size="icon"
             onClick={() => navigate('/')}
-            className="sketch-border bg-background shadow-md hover:scale-105 transition-transform shrink-0"
+            className="sketch-border bg-background shadow-md shrink-0"
           >
-            <ChevronLeft />
+            <ChevronLeft size={20} />
           </Button>
-          <div className="bg-background sketch-border px-4 py-2 shadow-md flex items-center shrink-0">
-            <h2 className="font-display text-lg text-forest truncate max-w-[200px]">
-              {project.name}
-            </h2>
-          </div>
-          <AddressSearch 
-            onSelect={(coords, name) => setTargetLocation({ coords, name })} 
-            className="hidden md:flex" 
+          {!isMobile && (
+            <div className="bg-background sketch-border px-3 py-2 shadow-md hidden sm:flex shrink-0">
+              <h2 className="font-display text-sm text-forest truncate max-w-[120px]">
+                {project.name}
+              </h2>
+            </div>
+          )}
+          <AddressSearch
+            onSelect={(coords, name) => setTargetLocation({ coords, name })}
+            className="flex-1"
           />
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
           <Button
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md"
+            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-3 sm:px-4"
           >
             {saveMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
-            {saveMutation.isPending ? 'Saving...' : 'Save'}
+            <span className="hidden sm:inline">{saveMutation.isPending ? 'Saving...' : 'Save'}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="sketch-border bg-background shadow-md lg:hidden"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          >
+            <Menu size={20} />
           </Button>
         </div>
       </header>
       <div className="flex-1 flex relative">
         <div className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-4">
           <TooltipProvider>
-            <div className="bg-background sketch-border p-2 shadow-md flex flex-col gap-2">
+            <div className="bg-background sketch-border p-1.5 shadow-md flex flex-col gap-1.5">
               {tools.map((tool) => (
                 <Tooltip key={tool.id}>
                   <TooltipTrigger asChild>
@@ -125,17 +138,17 @@ export function EditorPage() {
                       size="icon"
                       onClick={() => handleToolClick(tool.id)}
                       className={cn(
-                        "rounded-md transition-all",
+                        "rounded-md transition-all h-10 w-10",
                         ((activeTool === tool.id && sidebarTab === 'catalog') || (tool.id === 'layers' && sidebarTab === 'layers'))
-                          ? "bg-forest text-white scale-110" 
+                          ? "bg-forest text-white scale-110 shadow-lg"
                           : "hover:bg-muted"
                       )}
                     >
-                      <tool.icon size={20} />
+                      <tool.icon size={18} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="right">
-                    <p className="font-sans">{tool.label}</p>
+                    <p className="font-sans text-xs">{tool.label}</p>
                   </TooltipContent>
                 </Tooltip>
               ))}
@@ -153,6 +166,8 @@ export function EditorPage() {
           />
         </div>
         <CatalogSidebar
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
           activeTab={sidebarTab}
           onTabChange={setSidebarTab}
           layerSettings={layerSettings}
@@ -160,6 +175,7 @@ export function EditorPage() {
           onSelectItem={(item) => {
             setSelectedCatalogItem(item);
             setActiveTool('draw');
+            if (isMobile) setIsSidebarOpen(false);
           }}
           onClearSelection={() => setSelectedCatalogItem(null)}
           selectedItem={selectedCatalogItem}

@@ -4,13 +4,29 @@ import GeoJSON from 'ol/format/GeoJSON';
 import { Feature } from 'ol';
 import XYZ from 'ol/source/XYZ';
 import TileWMS from 'ol/source/TileWMS';
+import type { CatalogCategory } from "@shared/types";
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+/**
+ * Returns the appropriate OpenLayers geometry type for a given catalog category.
+ */
+export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Polygon' {
+  switch (category) {
+    case 'plant':
+    case 'structure':
+      return 'Point';
+    case 'hardscape':
+    case 'water':
+    default:
+      return 'Polygon';
+  }
 }
 /**
  * Serializes OpenLayers features to a GeoJSON object.
  */
 export function serializeFeatures(features: Feature[]): any {
+  if (!features || features.length === 0) return { type: 'FeatureCollection', features: [] };
   const format = new GeoJSON();
   return format.writeFeaturesObject(features, {
     dataProjection: 'EPSG:4326',
@@ -21,12 +37,17 @@ export function serializeFeatures(features: Feature[]): any {
  * Deserializes a GeoJSON object into OpenLayers features.
  */
 export function deserializeFeatures(geojson: any): Feature[] {
-  if (!geojson) return [];
+  if (!geojson || (geojson.type === 'FeatureCollection' && (!geojson.features || geojson.features.length === 0))) return [];
   const format = new GeoJSON();
-  return format.readFeatures(geojson, {
-    dataProjection: 'EPSG:4326',
-    featureProjection: 'EPSG:3857',
-  }) as Feature[];
+  try {
+    return format.readFeatures(geojson, {
+      dataProjection: 'EPSG:4326',
+      featureProjection: 'EPSG:3857',
+    }) as Feature[];
+  } catch (err) {
+    console.error('Failed to deserialize features:', err);
+    return [];
+  }
 }
 /**
  * Geographic Layer Sources for IGN France (Géoplateforme)
