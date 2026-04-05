@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Leaf, Map as MapIcon, ArrowRight, History, Loader2, Trash2 } from 'lucide-react';
+import { Plus, Leaf, Map as MapIcon, ArrowRight, History, Loader2, Trash2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -35,10 +35,10 @@ export function HomePage() {
     }),
     onSuccess: async (newProject: Project) => {
       await queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success('Project created!');
+      toast.success('Projet créé avec le catalogue professionnel !');
       navigate(`/editor/${newProject.id}`);
     },
-    onError: (error: unknown) => toast.error(`Failed to create project: ${String(error)}`),
+    onError: (error: unknown) => toast.error(`Échec: ${String(error)}`),
     onSettled: () => {
       setProjectName('');
       setDialogOpen(false);
@@ -48,7 +48,7 @@ export function HomePage() {
     mutationFn: (id: string) => api(`/api/projects/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success('Project deleted');
+      toast.success('Projet supprimé');
     },
   });
   return (
@@ -67,65 +67,58 @@ export function HomePage() {
               TerraSketch
             </h1>
             <p className="animate-in fade-in-10 slide-in-from-top-8 duration-1000 delay-200 text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto italic">
-              Hand-sketched precision for the modern landscape architect.
+              Précision artisanale pour l'architecte paysagiste moderne.
             </p>
-            <div className="animate-in fade-in scale-in-95 duration-1000 delay-400 flex justify-center pt-4">
+            <div className="animate-in fade-in scale-in-95 duration-1000 delay-400 flex flex-col items-center gap-4 pt-4">
               <Button
                 size="lg"
                 disabled={createMutation.isPending}
                 onClick={() => setDialogOpen(true)}
-                className="sketch-border bg-forest hover:bg-forest-dark text-white px-8 py-8 text-xl group"
+                className="sketch-border bg-forest hover:bg-forest-dark text-white px-8 py-8 text-xl group h-auto"
               >
                 {createMutation.isPending ? (
                   <Loader2 className="mr-2 animate-spin" />
                 ) : (
                   <Plus className="mr-2 group-hover:rotate-90 transition-transform" />
                 )}
-                Start New Design
+                Nouveau Design
               </Button>
+              <div className="flex items-center gap-2 text-xs font-bold text-forest uppercase tracking-widest opacity-70">
+                <Sparkles size={14} className="text-sun" />
+                <span>Inclus 80+ éléments professionnels</span>
+              </div>
             </div>
           </section>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogContent>
+            <DialogContent className="sketch-border">
               <DialogHeader>
-                <DialogTitle>Create New Project</DialogTitle>
-                <DialogDescription>
-                  Enter name for your landscape design.
+                <DialogTitle className="font-display text-2xl text-forest">Démarrer un projet</DialogTitle>
+                <DialogDescription className="italic">
+                  Votre espace sera initialisé avec le catalogue complet "Dessiner Jardin Pro".
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center">
-                  <Label htmlFor="name">Name</Label>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="name" className="font-bold text-xs uppercase tracking-widest">Nom du Projet</Label>
                   <Input
                     id="name"
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
-                    placeholder="Mon Nouveau Jardin"
-                    className="col-span-3"
+                    placeholder="Résidence Belle Vue"
+                    className="sketch-border bg-muted/20"
                   />
                 </div>
               </div>
               <DialogFooter>
+                <Button type="button" variant="outline" className="sketch-border" onClick={() => setDialogOpen(false)}>Annuler</Button>
                 <Button
                   type="button"
-                  variant="outline"
-                  onClick={() => setDialogOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
+                  className="sketch-border bg-forest hover:bg-forest-dark"
                   disabled={!projectName?.trim() || createMutation.isPending}
-                  onClick={() => {
-                    createMutation.mutate(projectName.trim());
-                  }}
+                  onClick={() => createMutation.mutate(projectName.trim())}
                 >
-                  {createMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Plus className="mr-2 h-4 w-4" />
-                  )}
-                  Create
+                  {createMutation.isPending ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+                  Créer
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -134,7 +127,7 @@ export function HomePage() {
             <div className="flex items-center justify-between border-b-2 border-foreground/5 pb-2">
               <h2 className="text-3xl text-sketch-heading flex items-center gap-2">
                 <History className="text-earth" />
-                Recent Sketches
+                Carnet de Croquis
               </h2>
             </div>
             {isLoading ? (
@@ -147,7 +140,7 @@ export function HomePage() {
                   <div
                     key={proj.id}
                     className={cn(
-                      "transition-all duration-300 hover:-translate-y-2 origin-bottom group-hover:scale-105 group relative animate-in fade-in slide-in-from-bottom-4",
+                      "transition-all duration-300 hover:-translate-y-2 origin-bottom group relative animate-in fade-in slide-in-from-bottom-4",
                       idx % 2 === 0 ? "hover:rotate-1" : "hover:-rotate-1"
                     )}
                   >
@@ -161,13 +154,16 @@ export function HomePage() {
                           alt={proj.name}
                           className="w-full h-full object-cover filter sepia-[0.2] transition-transform group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors" />
+                        <div className="absolute top-2 left-2 bg-forest text-white text-[8px] font-bold uppercase tracking-widest px-2 py-1 rounded sketch-border flex items-center gap-1 shadow-lg">
+                          <Sparkles size={10} className="text-sun" />
+                          Pro Library
+                        </div>
                       </div>
                       <CardHeader className="p-0">
                         <CardTitle className="text-xl font-display group-hover:text-forest transition-colors">
                           {proj.name}
                         </CardTitle>
-                        <CardDescription>Last edited: {proj.date}</CardDescription>
+                        <CardDescription>Édité le: {proj.date}</CardDescription>
                       </CardHeader>
                     </Card>
                     <Button
@@ -176,7 +172,7 @@ export function HomePage() {
                       className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 hover:bg-destructive hover:text-white"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (confirm('Delete this sketch?')) deleteMutation.mutate(proj.id);
+                        if (confirm('Supprimer ce croquis ?')) deleteMutation.mutate(proj.id);
                       }}
                     >
                       <Trash2 size={16} />
@@ -184,9 +180,9 @@ export function HomePage() {
                   </div>
                 ))}
                 {projects?.length === 0 && (
-                  <div className="col-span-full text-center py-20 border-2 border-dashed sketch-border opacity-50">
-                    <p className="font-display text-2xl">Your canvas is empty...</p>
-                    <p className="text-muted-foreground mt-2 italic">Click 'Start New Design' to begin your first masterpiece.</p>
+                  <div className="col-span-full text-center py-20 border-2 border-dashed sketch-border opacity-50 bg-muted/5">
+                    <p className="font-display text-2xl text-forest">Le canevas est vierge...</p>
+                    <p className="text-muted-foreground mt-2 italic">Commencez votre premier design pour remplir ce carnet.</p>
                   </div>
                 )}
               </div>

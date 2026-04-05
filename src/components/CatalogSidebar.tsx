@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, Map as MapIcon, Layers, Trash2, Upload, FileSpreadsheet, X } from 'lucide-react';
+import { Search, Check, Map as MapIcon, Layers, Trash2, Upload, FileSpreadsheet, X, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
@@ -69,15 +69,14 @@ export function CatalogSidebar({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `terrasketch-modele-pro.xlsx`;
+      a.download = `terrasketch-catalogue-pro-80-items.xlsx`;
       document.body.appendChild(a);
       a.click();
-      // Clean up after small delay to ensure download starts
       setTimeout(() => {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }, 500);
-      toast.success("Catalogue Pro prêt à l'emploi !");
+      toast.success("Catalogue Pro 2024 exporté !");
     } catch (err) {
       toast.error("Erreur lors de la génération du modèle.");
     }
@@ -116,15 +115,21 @@ export function CatalogSidebar({
                   <TooltipTrigger asChild>
                     <Button
                       variant="default"
-                      className="flex-1 sketch-border h-10 bg-forest hover:bg-forest-dark text-white hover:rotate-1 hover:scale-[1.02] transition-all shadow-md gap-2 text-[10px] font-display uppercase tracking-widest"
+                      className="flex-1 sketch-border h-10 bg-forest hover:bg-forest-dark text-white hover:rotate-1 hover:scale-[1.02] transition-all shadow-md gap-2 text-[10px] font-display uppercase tracking-widest relative overflow-hidden group"
                       onClick={handleDownloadSample}
                     >
-                      <FileSpreadsheet size={16} />
-                      <span>Modèle Pro (60+)</span>
+                      <Sparkles size={14} className="animate-pulse text-sun" />
+                      <span>Modèle Pro (80+ Items)</span>
+                      <motion.div
+                        className="absolute inset-0 bg-white/10"
+                        initial={{ x: '-100%' }}
+                        animate={{ x: '100%' }}
+                        transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                      />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>60+ éléments professionnels inclus</p>
+                    <p>Télécharger le catalogue professionnel complet (80+ éléments)</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -139,7 +144,7 @@ export function CatalogSidebar({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Importer votre Excel (.xlsx)</p>
+                    <p>Importer votre catalogue (.xlsx)</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -207,7 +212,7 @@ export function CatalogSidebar({
                   <FileSpreadsheet className="mx-auto text-muted-foreground" size={32} />
                   <div className="space-y-1">
                     <p className="text-xs font-display">Aucun résultat</p>
-                    <p className="text-[10px] text-muted-foreground italic">Essayez d'importer le modèle Pro.</p>
+                    <p className="text-[10px] text-muted-foreground italic">Le modèle pro contient 80+ éléments.</p>
                   </div>
                 </div>
               )}
@@ -257,7 +262,7 @@ export function CatalogSidebar({
               </div>
               <AnimatePresence>
                 {layerSettings.showCadastre && (
-                  <motion.div 
+                  <motion.div
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
@@ -280,29 +285,6 @@ export function CatalogSidebar({
           </div>
         </div>
       )}
-      <AnimatePresence>
-        {selectedItem && activeTab === 'catalog' && (
-          <motion.div
-            initial={{ y: 50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 50, opacity: 0 }}
-            className="absolute bottom-6 left-5 right-5 p-3 bg-forest text-white sketch-border shadow-xl z-[80] flex items-center gap-3"
-          >
-            <div className="text-2xl drop-shadow-md">{selectedItem.icon}</div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-widest opacity-70">Outil actif</p>
-              <p className="text-[11px] font-display truncate leading-tight">{selectedItem.name}</p>
-            </div>
-            <button 
-              onClick={(e) => { e.stopPropagation(); onClearSelection?.(); }} 
-              className="bg-white/20 hover:bg-destructive p-1.5 rounded-md transition-colors"
-              title="Annuler la sélection"
-            >
-              <Trash2 size={14} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </motion.div>
   );
 }
