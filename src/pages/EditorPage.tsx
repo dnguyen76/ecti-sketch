@@ -4,7 +4,7 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
 import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home } from 'lucide-react';
+import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home, CheckCircle2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn, serializeFeatures } from '@/lib/utils';
 import { generateProjectCSV } from '@/lib/export-helpers';
@@ -30,6 +30,7 @@ export function EditorPage() {
   const [selectedCatalogItem, setSelectedCatalogItem] = useState<CatalogItem | null>(null);
   const [features, setFeatures] = useState<any[]>([]);
   const [targetLocation, setTargetLocation] = useState<{ coords: [number, number], name: string } | null>(null);
+  const [showSaveIndicator, setShowSaveIndicator] = useState(false);
   const [layerSettings, setLayerSettings] = useState<LayerSettings>({
     baseLayer: 'osm',
     showCadastre: false,
@@ -37,10 +38,7 @@ export function EditorPage() {
   });
   useEffect(() => {
     if (isMobile !== undefined) {
-      setIsSidebarOpen(prev => {
-        const newValue = !isMobile;
-        return prev === newValue ? prev : newValue;
-      });
+      setIsSidebarOpen(prev => isMobile ? prev : true);
     }
   }, [isMobile]);
   const { data: project, isLoading, error } = useQuery({
@@ -57,29 +55,26 @@ export function EditorPage() {
     onSuccess: (updated) => {
       queryClient.setQueryData(['project', id], updated);
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setShowSaveIndicator(true);
+      setTimeout(() => setShowSaveIndicator(false), 2000);
     },
-    onError: () => toast.error('Échec de la sauvegarde automatiques.')
+    onError: () => toast.error('Échec de la sauvegarde automatique.')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
     setFeatures([...newFeatures]);
   }, []);
   const handleSave = async () => {
     if (!id) return;
-    try {
-      await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
-      toast.success('Projet sauvegardé avec succès.');
-    } catch (err) {
-      // Error handled by mutation
-    }
+    saveMutation.mutate({ designData: serializeFeatures(features) });
   };
   const handleFinishProject = async () => {
     if (!id) return;
     try {
       await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
-      toast.success('Design clôturé et sauvegardé.');
+      toast.success('Design sauvegardé.');
       navigate('/');
     } catch (err) {
-      toast.error('Erreur lors de la clôture du projet.');
+      toast.error('Erreur lors de la clôture.');
     }
   };
   const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
@@ -91,30 +86,27 @@ export function EditorPage() {
       toast.warning('Le canevas est vide.');
       return;
     }
-    console.log('Export clicked. Features count:', features?.length ?? 0);
     try {
       const csv = generateProjectCSV(features);
-      console.log('CSV generated (first 300 chars):', csv.substring(0, 300));
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `terrasketch-${project?.name || id || 'project'}.csv`);
+      link.setAttribute('download', `terrasketch-${project?.name || id}.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
-      setTimeout(() => { URL.revokeObjectURL(url); console.log('Object URL revoked'); }, 250);
-      toast.success('Rapport de projet exporté.');
+      URL.revokeObjectURL(url);
+      toast.success('Rapport exporté.');
     } catch (err) {
-      console.error('Export error:', err);
-      toast.error('Erreur lors de l\'exportation.');
+      toast.error('Erreur d\'export.');
     }
   };
   const tools = [
     { id: 'select', icon: MousePointer2, label: 'Sélection' },
-    { id: 'draw', icon: Pencil, label: 'Brosse Design' },
-    { id: 'erase', icon: Eraser, label: 'Gomme' },
-    { id: 'layers', icon: Layers, label: 'Cartographie' },
+    { id: 'draw', icon: Pencil, label: 'Dessiner' },
+    { id: 'erase', icon: Eraser, label: 'Effacer' },
+    { id: 'layers', icon: Layers, label: 'Calques' },
   ];
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
@@ -132,25 +124,23 @@ export function EditorPage() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
         <Loader2 className="animate-spin text-forest mx-auto" size={60} />
-        <p className="font-display text-2xl text-forest animate-pulse">Chargement de votre studio...</p>
+        <p className="font-display text-2xl text-forest animate-pulse">Ouverture du studio...</p>
       </div>
     </div>
   );
   if (error || !project) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4 p-8 sketch-card border-destructive/20">
-        <p className="font-display text-2xl text-destructive">Projet introuvable ou corrompu</p>
-        <p className="text-muted-foreground italic">Il semblerait que le terrain soit instable.</p>
+        <p className="font-display text-2xl text-destructive">Projet introuvable</p>
         <Button variant="outline" className="sketch-border" onClick={() => navigate('/')}>
-          Retour à l'accueil
+          Retour
         </Button>
       </div>
     </div>
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
-      {/* Header Overlay */}
-      <header className="absolute top-4 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-3">
+      <header className="absolute top-4 left-4 right-4 z-[95] flex justify-between items-center pointer-events-none gap-3">
         <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-2xl min-w-0">
           <Button
             variant="outline"
@@ -160,8 +150,8 @@ export function EditorPage() {
           >
             <ChevronLeft size={20} />
           </Button>
-          <div className="bg-background sketch-border px-4 py-2 shadow-md hidden sm:flex shrink-0">
-            <h2 className="font-display text-xs text-forest truncate max-w-[150px]">
+          <div className="bg-background sketch-border px-3 py-2 shadow-md hidden sm:flex shrink-0">
+            <h2 className="font-display text-[11px] text-forest truncate max-w-[120px]">
               {project.name}
             </h2>
           </div>
@@ -185,24 +175,23 @@ export function EditorPage() {
         </div>
       </header>
       <div className="flex-1 flex relative">
-        {/* Left Toolbar */}
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 z-[80] flex flex-col pointer-events-none">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 z-[90] flex flex-col pointer-events-none">
           <TooltipProvider>
-            <div className="bg-background sketch-border p-1.5 shadow-xl flex flex-col gap-1.5 pointer-events-auto">
+            <div className="bg-background/90 backdrop-blur-sm sketch-border p-1.5 shadow-2xl flex flex-col gap-1.5 pointer-events-auto">
               {tools.map((tool) => (
                 <Tooltip key={tool.id}>
                   <TooltipTrigger asChild>
                     <Button
                       variant={
-                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || 
-                        (tool.id === 'layers' && sidebarTab === 'layers' && isSidebarOpen)) 
+                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') ||
+                        (tool.id === 'layers' && sidebarTab === 'layers' && isSidebarOpen))
                           ? 'default' : 'ghost'
                       }
                       size="icon"
                       onClick={() => handleToolClick(tool.id)}
                       className={cn(
                         "rounded-md transition-all h-11 w-11",
-                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || 
+                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') ||
                         (tool.id === 'layers' && sidebarTab === 'layers' && isSidebarOpen))
                           ? "bg-forest text-white scale-110 shadow-lg"
                           : "hover:bg-muted text-muted-foreground hover:text-forest"
@@ -219,7 +208,6 @@ export function EditorPage() {
             </div>
           </TooltipProvider>
         </div>
-        {/* Map Viewport */}
         <div className="flex-1 relative z-0">
           <MapCanvas
             activeTool={activeTool}
@@ -230,7 +218,6 @@ export function EditorPage() {
             layerSettings={layerSettings}
           />
         </div>
-        {/* Sidebar Panel */}
         <AnimatePresence>
           {isSidebarOpen && (
             <CatalogSidebar
@@ -253,17 +240,16 @@ export function EditorPage() {
           )}
         </AnimatePresence>
       </div>
-      {/* Footer Actions */}
-      <div className="absolute bottom-6 left-4 right-4 z-[90] flex justify-center items-center pointer-events-none">
-        <motion.div 
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[95] w-full max-w-lg px-4 pointer-events-none">
+        <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="pointer-events-auto flex items-center gap-3 bg-background/50 backdrop-blur-sm p-2 rounded-2xl border border-foreground/5 shadow-2xl"
+          className="pointer-events-auto flex items-center justify-center gap-3 bg-background/70 backdrop-blur-md p-2.5 rounded-2xl border border-foreground/5 shadow-2xl"
         >
           <Button
             variant="outline"
             onClick={handleExportCSV}
-            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-lg h-12 hidden sm:flex px-4"
+            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-lg h-12 hidden sm:flex px-4 transition-all"
           >
             <FileText size={18} />
             <span className="font-display">Rapport</span>
@@ -274,23 +260,25 @@ export function EditorPage() {
             disabled={saveMutation.isPending}
             className="sketch-border bg-earth hover:bg-earth-dark text-white gap-2 shadow-lg px-6 h-12 text-lg font-display transition-all hover:scale-105 active:scale-95"
           >
-            <div className="flex -space-x-1 items-center">
-              <ChevronLeft size={16} />
-              <Home size={18} />
-            </div>
-            <span>Clôturer</span>
+            <Home size={18} />
+            <span>Fermer</span>
           </Button>
           <Button
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-lg px-8 h-12 text-lg font-display transition-all hover:scale-105 active:scale-95 min-w-[160px]"
+            className={cn(
+              "sketch-border text-white gap-2 shadow-lg px-8 h-12 text-lg font-display transition-all hover:scale-105 active:scale-95 min-w-[160px]",
+              showSaveIndicator ? "bg-sun-dark" : "bg-forest hover:bg-forest-dark"
+            )}
           >
             {saveMutation.isPending ? (
               <Loader2 className="animate-spin" size={20} />
+            ) : showSaveIndicator ? (
+              <CheckCircle2 size={20} className="animate-in zoom-in" />
             ) : (
               <Save size={20} />
             )}
-            <span>{saveMutation.isPending ? 'Sauvegarde...' : 'Sauvegarder'}</span>
+            <span>{saveMutation.isPending ? '...' : showSaveIndicator ? 'Enregistré' : 'Enregistrer'}</span>
           </Button>
         </motion.div>
       </div>

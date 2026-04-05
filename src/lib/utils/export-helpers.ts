@@ -7,7 +7,7 @@ import { MOCK_CATALOG } from '@shared/mock-data';
 export function generateProjectCSV(features: Feature[]): string {
   const headers = [
     'ID', 'Nom', 'Catégorie', 'Prix (€)', 'Icône',
-    'Type Géo', 'Longitude (WGS84)', 'Latitude (WGS84)', 'Surface (m2)', 'Metadata'
+    'Type Géo', 'Longitude', 'Latitude', 'Surface (m2)', 'Tags', 'Description'
   ];
   const rows = features.map(f => {
     const props = f.getProperties();
@@ -16,6 +16,7 @@ export function generateProjectCSV(features: Feature[]): string {
     let area = 0;
     let lonLat: number[] = [0, 0];
     if (geom) {
+      // Precise calculation for Polygons (WGS84)
       if (type === 'Polygon' || type === 'MultiPolygon') {
         area = getArea(geom);
       }
@@ -23,13 +24,8 @@ export function generateProjectCSV(features: Feature[]): string {
       const centroid = extentBox ? getCenter(extentBox) : [0, 0];
       lonLat = toLonLat(centroid);
     }
-    const businessData = {
-      name: props.name,
-      price: props.price,
-      tags: props.tags,
-      description: props.description,
-      export_date: new Date().toISOString()
-    };
+    const tags = Array.isArray(props.tags) ? props.tags.join('; ') : String(props.tags || '');
+    const description = String(props.description || '').replace(/[\n\r]+/g, ' ');
     return [
       props.id || 'N/A',
       props.name || 'Sans nom',
@@ -40,12 +36,16 @@ export function generateProjectCSV(features: Feature[]): string {
       lonLat[0].toFixed(8),
       lonLat[1].toFixed(8),
       area.toFixed(2),
-      JSON.stringify(businessData).replace(/"/g, '""')
+      tags,
+      description
     ];
   });
   const csvContent = [
     headers.join(','),
-    ...rows.map(row => row.map(cell => `"${String(cell)}"`).join(','))
+    ...rows.map(row => row.map(cell => {
+      const safeVal = String(cell).replace(/"/g, '""');
+      return `"${safeVal}"`;
+    }).join(','))
   ].join('\n');
   return csvContent;
 }
@@ -73,16 +73,15 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
         price: Number(row.price) || 0,
         description: String(row.description || ''),
         icon: String(row.icon || '📍'),
-        tags: row.tags ? String(row.tags).split(',').map(s => s.trim()) : []
+        tags: row.tags ? String(row.tags).split(/[,;]+/).map(s => s.trim()) : []
       });
     });
   });
-  if (items.length === 0) throw new Error('Aucun élément de catalogue valide trouvé dans le fichier.');
+  if (items.length === 0) throw new Error('Aucun élément valide.');
   return items;
 }
 export function generateSampleCatalogExcel(): Blob {
   const workbook = XLSX.utils.book_new();
-  // Split MOCK_CATALOG into sheets
   const sheets: Record<string, any[]> = {
     'Plants': [],
     'Hardscape': [],

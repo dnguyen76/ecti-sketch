@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, Map as MapIcon, Layers, Trash2, Upload, FileSpreadsheet, X, Sparkles } from 'lucide-react';
+import { Search, Check, Map as MapIcon, Layers, Upload, FileSpreadsheet, X, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
@@ -32,7 +32,6 @@ export function CatalogSidebar({
   isOpen,
   onClose,
   onSelectItem,
-  onClearSelection,
   selectedItem,
   activeTab,
   onTabChange,
@@ -46,7 +45,8 @@ export function CatalogSidebar({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const currentCatalog = projectCatalog && projectCatalog.length > 0 ? projectCatalog : MOCK_CATALOG;
   const filteredItems = currentCatalog.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase()) || 
+                         item.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
     const matchesTab = catalogFilter === 'all' || item.category === catalogFilter;
     return matchesSearch && matchesTab;
   });
@@ -56,7 +56,7 @@ export function CatalogSidebar({
     try {
       const items = await parseCatalogExcel(file);
       onCatalogUpdate?.(items);
-      toast.success(`${items.length} éléments importés dans votre catalogue.`);
+      toast.success(`${items.length} éléments importés.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erreur lors de l\'import');
     } finally {
@@ -69,16 +69,16 @@ export function CatalogSidebar({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `terrasketch-catalogue-pro-80-items.xlsx`;
+      a.download = `terrasketch-catalogue-pro.xlsx`;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }, 500);
-      toast.success("Catalogue Pro 2024 exporté !");
+      toast.success("Catalogue Pro exporté !");
     } catch (err) {
-      toast.error("Erreur lors de la génération du modèle.");
+      toast.error("Erreur de génération.");
     }
   };
   if (!isOpen) return null;
@@ -115,21 +115,20 @@ export function CatalogSidebar({
                   <TooltipTrigger asChild>
                     <Button
                       variant="default"
-                      className="flex-1 sketch-border h-10 bg-forest hover:bg-forest-dark text-white hover:rotate-1 hover:scale-[1.02] transition-all shadow-md gap-2 text-[10px] font-display uppercase tracking-widest relative overflow-hidden group"
+                      className="flex-1 sketch-border h-10 bg-forest hover:bg-forest-dark text-white hover:scale-[1.01] transition-all shadow-md gap-2 text-[10px] font-display uppercase tracking-widest relative overflow-hidden group"
                       onClick={handleDownloadSample}
                     >
-                      <Sparkles size={14} className="animate-pulse text-sun" />
+                      <Sparkles size={14} className="text-sun opacity-80 group-hover:opacity-100" />
                       <span>Modèle Pro (80+ Items)</span>
                       <motion.div
-                        className="absolute inset-0 bg-white/10"
-                        initial={{ x: '-100%' }}
-                        animate={{ x: '100%' }}
-                        transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                        className="absolute inset-0 bg-white/5"
+                        animate={{ x: ['-100%', '200%'] }}
+                        transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
                       />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Télécharger le catalogue professionnel complet (80+ éléments)</p>
+                    <p>Catalogue professionnel (80+ éléments)</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -144,7 +143,7 @@ export function CatalogSidebar({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Importer votre catalogue (.xlsx)</p>
+                    <p>Importer catalogue (.xlsx)</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -186,7 +185,7 @@ export function CatalogSidebar({
                   onClick={() => onSelectItem?.(item)}
                   className={cn(
                     "group p-3 border-2 transition-all cursor-pointer relative overflow-hidden",
-                    selectedItem?.id === item.id ? "sketch-border border-forest bg-forest/5" : "border-transparent hover:bg-muted/30"
+                    selectedItem?.id === item.id ? "sketch-border border-forest bg-forest/5 shadow-inner" : "border-transparent hover:bg-muted/30"
                   )}
                   style={{ borderRadius: '2px 8px 4px 10px' }}
                 >
@@ -209,10 +208,10 @@ export function CatalogSidebar({
               ))}
               {filteredItems.length === 0 && (
                 <div className="text-center py-12 px-4 border-2 border-dashed sketch-border opacity-60 bg-muted/5 space-y-4">
-                  <FileSpreadsheet className="mx-auto text-muted-foreground" size={32} />
+                  <FileSpreadsheet className="mx-auto text-muted-foreground/40" size={48} />
                   <div className="space-y-1">
-                    <p className="text-xs font-display">Aucun résultat</p>
-                    <p className="text-[10px] text-muted-foreground italic">Le modèle pro contient 80+ éléments.</p>
+                    <p className="text-sm font-display text-forest">Le terrain est vide...</p>
+                    <p className="text-[10px] text-muted-foreground italic">Essayez une autre recherche ou téléchargez le modèle pro.</p>
                   </div>
                 </div>
               )}
