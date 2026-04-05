@@ -1,99 +1,50 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-
-export interface ErrorFallbackProps {
-  title?: string;
-  message?: string;
-  error?: Error | any;
-  onRetry?: () => void;
-  onGoHome?: () => void;
-  showErrorDetails?: boolean;
-  statusMessage?: string;
+import { RefreshCcw, Home, AlertTriangle } from 'lucide-react';
+interface ErrorFallbackProps {
+  error: Error;
+  resetErrorBoundary: () => void;
 }
-
-export function ErrorFallback({
-  title = "Oops! Something went wrong",
-  message = "We're aware of the issue and actively working to fix it. Your experience matters to us.",
-  error,
-  onRetry,
-  onGoHome,
-  showErrorDetails = true,
-  statusMessage = "Our team has been notified"
-}: ErrorFallbackProps) {
-  const handleRetry = () => {
-    if (onRetry) {
-      onRetry();
-    } else {
-      window.location.reload();
-    }
-  };
-
-  const handleGoHome = () => {
-    if (onGoHome) {
-      onGoHome();
-    } else {
-      window.location.href = '/';
-    }
-  };
-
+export function ErrorFallback({ error, resetErrorBoundary }: ErrorFallbackProps) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        {/* Animated background gradient */}
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-5 dark:opacity-10" />
-        
-        {/* Error card */}
-        <Card className="relative backdrop-blur-sm shadow-2xl">
-          <CardContent className="p-8 space-y-6">
-            {/* Icon and title */}
-            <div className="text-center space-y-4">
-              <div className="mx-auto w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center">
-                <AlertTriangle className="w-8 h-8 text-destructive" />
-              </div>
-              <h1 className="text-2xl font-bold">{title}</h1>
-              <p className="text-muted-foreground">{message}</p>
-            </div>
-
-            {/* Status indicator */}
-            {statusMessage && (
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-                <span>{statusMessage}</span>
-              </div>
-            )}
-
-            {/* Action buttons */}
-            <div className="space-y-3">
-              <Button onClick={handleRetry} className="w-full">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Try Again
-              </Button>
-              <Button onClick={handleGoHome} variant="secondary" className="w-full">
-                <Home className="w-4 h-4 mr-2" />
-                Go to Homepage
-              </Button>
-            </div>
-
-            {/* Error details (collapsible) */}
-            {process.env.NODE_ENV === 'development' && showErrorDetails && error && (
-              <details className="mt-6 p-4 bg-muted/50 rounded-lg">
-                <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-                  Error details (Development only)
-                </summary>
-                <pre className="mt-3 text-xs overflow-auto max-h-40 text-muted-foreground">
-                  {error.message || error.toString()}
-                  {error.stack && '\n\n' + error.stack + '\n\n' + error.componentStack}
-                </pre>
-              </details>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Support text */}
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          If this problem persists, please contact our support team
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="max-w-md w-full space-y-6 text-center animate-in fade-in zoom-in duration-500">
+        <div className="relative inline-block">
+          <div className="absolute inset-0 text-earth opacity-20 animate-sketch-pulse">
+            <AlertTriangle size={120} strokeWidth={1} />
+          </div>
+          <AlertTriangle className="relative text-earth mx-auto" size={80} strokeWidth={1.5} />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-display text-forest">Oups! Terrains instables.</h1>
+          <p className="text-muted-foreground italic">
+            It looks like our sketch took an unexpected turn. The landscape couldn't be rendered.
+          </p>
+        </div>
+        <div className="sketch-card bg-destructive/5 border-destructive/20 p-4 text-left overflow-hidden">
+          <p className="text-xs font-mono text-destructive break-all line-clamp-4">
+            {error.message || "An unknown landscape error occurred."}
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <Button 
+            onClick={resetErrorBoundary}
+            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2"
+          >
+            <RefreshCcw size={18} />
+            Try Again
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={() => window.location.href = '/'}
+            className="sketch-border gap-2"
+          >
+            <Home size={18} />
+            Return Home
+          </Button>
+        </div>
+        <p className="text-[10px] text-muted-foreground uppercase tracking-widest pt-4">
+          TerraSketch Stabilization Module v1.0
         </p>
       </div>
     </div>

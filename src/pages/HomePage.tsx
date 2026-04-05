@@ -14,23 +14,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ThemeToggle } from '@/components/ThemeToggle';
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project } from '@shared/types';
 import { toast } from 'sonner';
-
+import { cn } from '@/lib/utils';
 export function HomePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [projectName, setProjectName] = React.useState('');
-
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api<{ items: Project[] }>('/api/projects').then(res => res.items),
   });
-
   const createMutation = useMutation({
     mutationFn: (name: string) => api<Project>('/api/projects', {
       method: 'POST',
@@ -47,7 +44,6 @@ export function HomePage() {
       setDialogOpen(false);
     },
   });
-
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/projects/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
@@ -55,7 +51,6 @@ export function HomePage() {
       toast.success('Project deleted');
     },
   });
-
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
       <ThemeToggle />
@@ -151,7 +146,10 @@ export function HomePage() {
                 {projects?.map((proj, idx) => (
                   <div
                     key={proj.id}
-                    className={`transition-all duration-300 hover:-translate-y-2 hover:rotate-${idx % 2 === 0 ? '1' : '-1'} origin-bottom group-hover:scale-105 group relative delay-${idx * 50}ms animate-in fade-in slide-in-from-bottom-4`}
+                    className={cn(
+                      "transition-all duration-300 hover:-translate-y-2 origin-bottom group-hover:scale-105 group relative animate-in fade-in slide-in-from-bottom-4",
+                      idx % 2 === 0 ? "hover:rotate-1" : "hover:-rotate-1"
+                    )}
                   >
                     <Card
                       className="sketch-card overflow-hidden cursor-pointer hover:border-forest/30 transition-colors h-full"
@@ -199,4 +197,3 @@ export function HomePage() {
     </div>
   );
 }
-//
