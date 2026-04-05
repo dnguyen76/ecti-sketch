@@ -8,7 +8,7 @@ import OSM from 'ol/source/OSM';
 import { fromLonLat } from 'ol/proj';
 import { defaults as defaultControls } from 'ol/control';
 import { Draw, Select, Modify, Snap } from 'ol/interaction';
-import { Style, Stroke, Fill, Text, Icon } from 'ol/style';
+import { Style, Stroke, Fill, Text, Icon, Circle as CircleStyle } from 'ol/style';
 import Point from 'ol/geom/Point';
 import type { CatalogItem } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
@@ -77,8 +77,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     if (activeTool === 'draw') {
       const type = activeCatalogItem ? getGeometryTypeForItem(activeCatalogItem.category) : 'Polygon';
       const draw = new Draw({ source: vectorSource.current, type: type as any });
-      map.addInteraction(draw);
-      draw.on('drawend', (event) => {
+      const snap = new Snap({ source: vectorSource.current });
+      
+      const drawEndHandler = (event: any) => {
         if (activeCatalogItem) {
           event.feature.setProperties({
             id: activeCatalogItem.id,
@@ -89,27 +90,40 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
           });
         }
         setTimeout(() => onFeaturesChange?.(vectorSource.current.getFeatures()), 100);
-      });
-      const snap = new Snap({ source: vectorSource.current });
+      };
+      
+      map.addInteraction(draw);
       map.addInteraction(snap);
+      draw.on('drawend', drawEndHandler);
+      
+      return () => draw.un('drawend', drawEndHandler);
     } else if (activeTool === 'select') {
       const select = new Select();
       const modify = new Modify({ features: select.getFeatures() });
       const snap = new Snap({ source: vectorSource.current });
+      
+      const modifyEndHandler = () => onFeaturesChange?.(vectorSource.current.getFeatures());
+      
       map.addInteraction(select);
       map.addInteraction(modify);
       map.addInteraction(snap);
-      modify.on('modifyend', () => onFeaturesChange?.(vectorSource.current.getFeatures()));
+      modify.on('modifyend', modifyEndHandler);
+      
+      return () => {
+        modify.un('modifyend', modifyEndHandler);
+      };
     } else if (activeTool === 'erase') {
       const select = new Select({ multi: true });
-      map.addInteraction(select);
-      select.on('select', (e) => {
-        e.selected.forEach(f => {
+      const selectHandler = (e: any) => {
+        e.selected.forEach((f: any) => {
           vectorSource.current.removeFeature(f);
         });
         select.getFeatures().clear();
         onFeaturesChange?.(vectorSource.current.getFeatures());
-      });
+      };
+      map.addInteraction(select);
+      select.on('select', selectHandler);
+      return () => select.un('select', selectHandler);
     }
   }, [activeTool, onFeaturesChange, activeCatalogItem]);
   useEffect(() => {
@@ -125,21 +139,22 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         if (cat === 'plant') color = '#2D5A27';
         if (cat === 'water') color = '#3498DB';
         if (cat === 'structure') color = '#5D3A1A';
+        const isPoint = geometry?.getType() === 'Point';
         const textStyle = new Text({
           text: `${icon} ${name}`.trim(),
-          font: '14px Fredericka the Great, cursive',
+          font: isPoint ? 'bold 20px Fredericka the Great, cursive' : '14px Fredericka the Great, cursive',
           fill: new Fill({ color }),
           stroke: new Stroke({ color: '#fff', width: 3 }),
-          offsetY: geometry?.getType() === 'Point' ? -30 : -15,
+          offsetY: isPoint ? -25 : -15,
           overflow: true
         });
         if (geometry?.getType() === 'Point') {
           return new Style({
             text: textStyle,
-            image: new Text({
-              text: icon,
-              font: '32px serif',
-              offsetY: -10
+            image: new CircleStyle({
+              radius: 8,
+              fill: new Fill({ color: color + '66' }),
+              stroke: new Stroke({ color: '#ffffff', width: 2 })
             })
           });
         }
