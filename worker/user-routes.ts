@@ -45,4 +45,33 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const id = c.req.param('id');
     return ok(c, { id, deleted: await ProjectEntity.delete(c.env, id) });
   });
+
+  // GEOCODING
+  app.get('/api/geocode', async (c) => {
+    const q = c.req.query('q');
+    if (!q?.trim()) return c.json({error: 'Query required'}, 400);
+    
+    const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q.trim())}&countrycodes=fr&limit=5`;
+    
+    try {
+      const res = await fetch(nominatimUrl, {
+        headers: {
+          'User-Agent': 'TerraSketch-App/1.0 (https://terasketch.app)'
+        }
+      });
+      
+      if (!res.ok) {
+        let errorDetail = res.statusText;
+        try {
+          const errorData: Record<string, string> = await res.json();
+          errorDetail = errorData.error || errorData.message || errorDetail;
+        } catch (parseError) { /* Ignore non-JSON error responses */ }
+        return c.json({error: `Nominatim ${res.status}: ${errorDetail}` }, 502);
+      }
+      
+      return c.json(await res.json());
+    } catch (error) {
+      return c.json({error: 'Geocoding service unavailable'}, 500);
+    }
+  });
 }

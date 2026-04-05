@@ -41,9 +41,8 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
       abortControllerRef.current = controller;
       const geocode = async (retryCount = 0, signal: AbortSignal) => {
         const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=fr&limit=5`,
+          `/api/geocode?q=${encodeURIComponent(query)}`,
           {
-            headers: { 'User-Agent': 'TerraSketch-App/1.0' },
             signal
           }
         );
@@ -53,7 +52,7 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
             return geocode(retryCount + 1, signal);
           }
           const errText = await response.text();
-          throw new Error(`HTTP ${response.status}: ${errText.slice(0, 200)}`);
+          throw new Error(`Geocoding HTTP ${response.status}: ${errText.slice(0, 300)}`);
         }
         const data: AddressResult[] = await response.json();
         if (!Array.isArray(data)) throw new Error('Invalid data format');
@@ -71,7 +70,7 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
           name: error.name,
           stack: error instanceof Error ? error.stack : undefined
         });
-        toast.error('Location search failed. Please try again shortly.');
+        toast.error(error instanceof Error ? `Geocoding failed: ${error.message.slice(0, 100)}` : 'Geocoding failed');
       } finally {
         setIsLoading(false);
         abortControllerRef.current = null;
