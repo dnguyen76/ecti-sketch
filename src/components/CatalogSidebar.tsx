@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, FileSpreadsheet, X } from 'lucide-react';
+import { Search, Check, Map as MapIcon, Layers, Trash2, Upload, FileSpreadsheet, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
@@ -76,7 +76,7 @@ export function CatalogSidebar({
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }, 250);
-      toast.success("Modèle téléchargé !");
+      toast.success("Catalogue Pro téléchargé !");
     } catch (err) {
       toast.error("Erreur téléchargement modèle.");
     }
@@ -91,8 +91,8 @@ export function CatalogSidebar({
       className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-5 gap-5 shadow-2xl lg:relative lg:translate-x-0"
     >
       <div className="flex items-center justify-between lg:hidden">
-        <h3 className="font-display text-forest text-lg">Menu</h3>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close sidebar">
+        <h3 className="font-display text-forest text-lg">Menu Studio</h3>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fermer">
           <X className="h-5 w-5" />
         </Button>
       </div>
@@ -109,31 +109,21 @@ export function CatalogSidebar({
       {activeTab === 'catalog' ? (
         <div className="flex flex-col gap-4 flex-1 overflow-hidden">
           <div className="space-y-3">
-            <div className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
-              <Input
-                placeholder="Chercher une plante..."
-                className="pl-9 sketch-border bg-muted/20 border-foreground/5 focus-visible:ring-forest text-xs h-10"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
             <div className="flex gap-2">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
-                      variant="outline"
-                      className="flex-1 sketch-border h-9 bg-forest/5 text-forest border-forest/30 hover:bg-forest hover:text-white hover:rotate-1 transition-all shadow-sm gap-2 text-[10px] font-display"
+                      variant="default"
+                      className="flex-1 sketch-border h-10 bg-forest hover:bg-forest-dark text-white hover:rotate-1 hover:scale-[1.02] transition-all shadow-md gap-2 text-[10px] font-display uppercase tracking-wider"
                       onClick={handleDownloadSample}
-                      aria-label="Télécharger le modèle Excel d'exemple (60+ éléments professionnels pour catalogue Terrasketch)"
                     >
                       <FileSpreadsheet size={16} />
-                      <span>Modèle Pro</span>
+                      <span>Modèle Pro (60+)</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>60+ éléments professionnels</p>
+                    <p>Télécharger 60+ éléments pro</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -141,9 +131,8 @@ export function CatalogSidebar({
                     <Button
                       variant="outline"
                       size="icon"
-                      className="sketch-border h-9 w-9 shrink-0 hover:bg-forest hover:text-white"
+                      className="sketch-border h-10 w-10 shrink-0 hover:bg-forest hover:text-white"
                       onClick={() => fileInputRef.current?.click()}
-                      aria-label="Import catalog from excel"
                     >
                       <Upload size={14} />
                     </Button>
@@ -154,6 +143,15 @@ export function CatalogSidebar({
                 </Tooltip>
               </TooltipProvider>
               <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.xls" onChange={handleImportExcel} />
+            </div>
+            <div className="relative group">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
+              <Input
+                placeholder="Chercher..."
+                className="pl-9 sketch-border bg-muted/20 border-foreground/5 focus-visible:ring-forest text-xs h-10"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
             </div>
           </div>
           <div className="flex-none -mx-1 flex gap-1 p-1 overflow-x-auto pb-2 scrollbar-hide">
@@ -208,10 +206,10 @@ export function CatalogSidebar({
                   <FileSpreadsheet className="mx-auto text-muted-foreground" size={32} />
                   <div className="space-y-1">
                     <p className="text-xs font-display">Aucun résultat</p>
-                    <p className="text-[10px] text-muted-foreground italic">Commencez par importer le catalogue modèle.</p>
+                    <p className="text-[10px] text-muted-foreground italic">Chargez le catalogue pro pour commencer.</p>
                   </div>
                   <Button variant="link" size="sm" onClick={handleDownloadSample} className="text-forest h-auto p-0 font-bold underline text-xs">
-                    Charger le modèle
+                    Installer Modèle Pro
                   </Button>
                 </div>
               )}
@@ -281,7 +279,7 @@ export function CatalogSidebar({
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
-            className="absolute bottom-4 left-5 right-5 p-3 bg-forest text-white sketch-border shadow-lg"
+            className="absolute bottom-4 left-5 right-5 p-3 bg-forest text-white sketch-border shadow-lg z-[80]"
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-[9px] font-bold uppercase tracking-widest opacity-80">Brosse Active</span>

@@ -5,7 +5,7 @@ import { getArea, toLonLat } from '../utils';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
 export function generateProjectCSV(features: Feature[]): string {
   const headers = [
-    'ID', 'Nom', 'Catégorie', 'Prix (€)', 'Icône', 
+    'ID', 'Nom', 'Catégorie', 'Prix (€)', 'Icône',
     'Type Géo', 'Longitude', 'Latitude', 'Surface (m2)', 'Metadata'
   ];
   const rows = features.map(f => {
@@ -22,7 +22,6 @@ export function generateProjectCSV(features: Feature[]): string {
       const centroid = extentBox ? getCenter(extentBox) : [0, 0];
       lonLat = toLonLat(centroid);
     }
-    // Clean up props for export
     const businessData = {
       name: props.name,
       price: props.price,
@@ -53,7 +52,10 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
   const workbook = XLSX.read(data);
   const items: CatalogItem[] = [];
   const categoryMap: Record<string, CatalogCategory> = {
-    'Plants': 'plant', 'Hardscape': 'hardscape', 'Water': 'water', 'Structures': 'structure'
+    'Plants': 'plant', 
+    'Hardscape': 'hardscape', 
+    'Water': 'water', 
+    'Structures': 'structure'
   };
   workbook.SheetNames.forEach(sheetName => {
     const category = categoryMap[sheetName];
