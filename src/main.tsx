@@ -21,7 +21,7 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
   },
   {
-    path: "/editor",
+    path: "/editor/:id",
     element: <EditorPage />,
     errorElement: <RouteErrorBoundary />,
   },
