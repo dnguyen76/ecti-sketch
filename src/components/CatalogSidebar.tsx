@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Search, Check, X, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, Download, FileSpreadsheet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseCatalogExcel, generateCatalogExcel, generateSampleCatalogExcel } from '@/lib/utils/export-helpers';
+import { parseCatalogExcel, generateCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
 import { toast } from 'sonner';
 interface CatalogSidebarProps {
   isOpen: boolean;

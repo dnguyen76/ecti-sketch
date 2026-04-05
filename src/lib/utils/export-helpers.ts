@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { Feature } from 'ol';
-import { getArea, getCenter } from './utils';
+import { getArea, getCenter } from '../utils';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
 /**
  * Generates a professional CSV report for the landscape project.
@@ -97,40 +97,28 @@ export function generateSampleCatalogExcel(): Blob {
       { id: 'p7', name: 'Olivier centenaire', price: 450, icon: '🫒', description: 'Pièce maîtresse du jardin.', tags: 'Arbre, Méditerranéen' },
       { id: 'p8', name: 'Hortensia bleu', price: 28, icon: '🌸', description: 'Floraison généreuse en terre acide.', tags: 'Fleur, Ombre' },
       { id: 'p9', name: 'Roseau de Chine', price: 18, icon: '🎋', description: 'Grande graminée structurante.', tags: 'Graminée, Brise-vue' },
-      { id: 'p10', name: 'Glycine de Chine', price: 55, icon: '🍇', description: 'Grimpante aux fleurs tombantes violettes.', tags: 'Grimpante, Parfumée' },
-      ...Array.from({ length: 10 }).map((_, i) => ({
-        id: `px-${i}`, name: `Variété horticole ${i + 11}`, price: 20 + i, icon: '🌱', description: 'Plante de pépinière sélectionnée.', tags: 'Jardin, Déco'
-      }))
+      { id: 'p10', name: 'Glycine de Chine', price: 55, icon: '🍇', description: 'Grimpante aux fleurs tombantes violettes.', tags: 'Grimpante, Parfumée' }
     ],
     'Hardscape': [
       { id: 'h1', name: 'Dalle en Grès d\'Inde', price: 65, icon: '🧱', description: 'Pierre naturelle antidérapante.', tags: 'Terrasse, Pierre' },
       { id: 'h2', name: 'Gravier blanc Carrare', price: 12, icon: '⚪', description: 'Sac de 25kg pour allées.', tags: 'Allée, Minéral' },
       { id: 'h3', name: 'Bordure Acier Corten', price: 22, icon: '➖', description: 'Effet rouillé design.', tags: 'Bordure, Métal' },
       { id: 'h4', name: 'Pavé Granit Gris', price: 45, icon: '🔲', description: 'Robustesse éternelle.', tags: 'Route, Pierre' },
-      { id: 'h5', name: 'Pas japonais ardoise', price: 18, icon: '⚫', description: 'Cheminement discret sur gazon.', tags: 'Allée, Ardoise' },
-      ...Array.from({ length: 5 }).map((_, i) => ({
-        id: `hx-${i}`, name: `Revêtement sol ${i + 6}`, price: 30 + (i * 10), icon: '🔳', description: 'Matériau de construction extérieur.', tags: 'Sol, Aménagement'
-      }))
+      { id: 'h5', name: 'Pas japonais ardoise', price: 18, icon: '⚫', description: 'Cheminement discret sur gazon.', tags: 'Allée, Ardoise' }
     ],
     'Water': [
       { id: 'w1', name: 'Bassin préformé 500L', price: 280, icon: '💧', description: 'Installation rapide pour poissons.', tags: 'Bassin, PVC' },
       { id: 'w2', name: 'Fontaine Murale Fonte', price: 195, icon: '⛲', description: 'Style classique européen.', tags: 'Fontaine, Métal' },
       { id: 'w3', name: 'Cascade en Rocaille', price: 650, icon: '🌊', description: 'Kit complet avec pompe.', tags: 'Eau, Naturel' },
       { id: 'w4', name: 'Jet d\'eau Solaire', price: 45, icon: '☀️', description: 'Autonome et écologique.', tags: 'Accessoire, Solaire' },
-      { id: 'w5', name: 'Nénuphar Blanc', price: 25, icon: '🪷', description: 'Plante aquatique oxygénante.', tags: 'Plante, Aquatique' },
-      ...Array.from({ length: 5 }).map((_, i) => ({
-        id: `wx-${i}`, name: `Module Eau ${i + 6}`, price: 100 + (i * 50), icon: '🐳', description: 'Élément hydraulique décoratif.', tags: 'Eau, Jardin'
-      }))
+      { id: 'w5', name: 'Nénuphar Blanc', price: 25, icon: '🪷', description: 'Plante aquatique oxygénante.', tags: 'Plante, Aquatique' }
     ],
     'Structures': [
       { id: 's1', name: 'Pergola Aluminium', price: 1250, icon: '🛖', description: 'Toit bioclimatique orientable.', tags: 'Abri, Moderne' },
       { id: 's2', name: 'Tonnelle en Fer Forgé', price: 480, icon: '🎠', description: 'Idéal pour rosiers grimpants.', tags: 'Support, Romantique' },
       { id: 's3', name: 'Abri de Jardin Bois', price: 2100, icon: '🏠', description: 'Madriers de 28mm épaisseur.', tags: 'Rangement, Bois' },
       { id: 's4', name: 'Banc de Parc Fonte', price: 320, icon: '💺', description: 'Assise confortable 3 places.', tags: 'Mobilier, Public' },
-      { id: 's5', name: 'Éclairage Spot LED', price: 35, icon: '💡', description: 'Basse consommation étanche.', tags: 'Luminaire, Sécurité' },
-      ...Array.from({ length: 5 }).map((_, i) => ({
-        id: `sx-${i}`, name: `Équipement ${i + 6}`, price: 150 + (i * 100), icon: '🏗️', description: 'Structure fixe ou mobile.', tags: 'Construction, Jardin'
-      }))
+      { id: 's5', name: 'Éclairage Spot LED', price: 35, icon: '💡', description: 'Basse consommation étanche.', tags: 'Luminaire, Sécurité' }
     ]
   };
   const workbook = XLSX.utils.book_new();
