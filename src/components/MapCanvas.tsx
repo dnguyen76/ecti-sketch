@@ -28,6 +28,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const pinSource = useRef<VectorSource>(new VectorSource());
   const baseLayerRef = useRef<TileLayer<any> | null>(null);
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
   useEffect(() => {
     if (initialData && vectorSource.current) {
       const features = deserializeFeatures(initialData);
@@ -47,6 +48,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     if (cadastreLayerRef.current) {
       cadastreLayerRef.current.setVisible(layerSettings.showCadastre);
       cadastreLayerRef.current.setOpacity(layerSettings.cadastreOpacity);
+      
+      // Lazily initialize source only when needed
+      if (layerSettings.showCadastre && !cadastreLayerRef.current.getSource()) {
+        cadastreLayerRef.current.setSource(getLayerSource('cadastre') as any);
+      }
     }
   }, [layerSettings]);
   useEffect(() => {
@@ -95,8 +101,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       map.addInteraction(draw);
       map.addInteraction(snap);
       draw.on('drawend', drawEndHandler);
-      
-      return () => draw.un('drawend', drawEndHandler);
+
+      return () => {
+        draw.un('drawend', drawEndHandler);
+        map.removeInteraction(draw);
+        map.removeInteraction(snap);
+      };
     } else if (activeTool === 'select') {
       const select = new Select();
       const modify = new Modify({ features: select.getFeatures() });
@@ -108,9 +118,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       map.addInteraction(modify);
       map.addInteraction(snap);
       modify.on('modifyend', modifyEndHandler);
-      
+
       return () => {
         modify.un('modifyend', modifyEndHandler);
+        map.removeInteraction(select);
+        map.removeInteraction(modify);
+        map.removeInteraction(snap);
       };
     } else if (activeTool === 'erase') {
       const select = new Select({ multi: true });
@@ -123,7 +136,10 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       };
       map.addInteraction(select);
       select.on('select', selectHandler);
-      return () => select.un('select', selectHandler);
+      return () => {
+        select.un('select', selectHandler);
+        map.removeInteraction(select);
+      };
     }
   }, [activeTool, onFeaturesChange, activeCatalogItem]);
   useEffect(() => {
@@ -171,7 +187,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     });
     baseLayerRef.current = new TileLayer({ source: new OSM() });
     cadastreLayerRef.current = new TileLayer({
-      source: getLayerSource('cadastre') as any,
       visible: false,
       opacity: 0.5
     });
@@ -182,7 +197,24 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       controls: defaultControls({ zoom: false, rotate: false }),
     });
     mapInstance.current = map;
-    return () => map.setTarget(undefined);
+    
+    // Force initial render and setup resize observer
+    map.updateSize();
+    
+    if (mapElement.current) {
+      resizeObserverRef.current = new ResizeObserver(() => {
+        map.updateSize();
+      });
+      resizeObserverRef.current.observe(mapElement.current);
+    }
+    
+    return () => {
+      if (resizeObserverRef.current) {
+        resizeObserverRef.current.disconnect();
+        resizeObserverRef.current = null;
+      }
+      map.setTarget(undefined);
+    };
   }, []);
   return (
     <div className="w-full h-full relative">
