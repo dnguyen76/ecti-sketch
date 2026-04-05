@@ -19,8 +19,8 @@ export class ProjectEntity extends IndexedEntity<Project> {
   // Seed with mock data if the index is empty
   static seedData = MOCK_PROJECTS.map(p => ({
     ...p,
-    designData: p.designData || { type: "FeatureCollection", features: [] },
-    catalog: p.catalog || MOCK_CATALOG,
+    designData: (p as any).designData || { type: "FeatureCollection", features: [] },
+    catalog: (p as any).catalog || MOCK_CATALOG,
     date: p.date || new Date().toISOString().split('T')[0]
   }));
   async updateDesign(designData: any): Promise<Project> {

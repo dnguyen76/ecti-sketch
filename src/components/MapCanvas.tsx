@@ -54,7 +54,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
       initialLoaded.current = true;
     }
-  }, [initialData]);
+  }, [initialData, onFeaturesChange]);
   // Handle layer settings changes
   useEffect(() => {
     if (!mapInstance.current) return;
@@ -71,7 +71,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         cadastreLayerRef.current.setSource(getLayerSource('cadastre') as any);
       }
     }
-  }, [layerSettings]);
+  }, [layerSettings, mapInstance]);
   // Handle location search
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
@@ -93,7 +93,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }, 5000);
       return () => clearTimeout(timeout);
     }
-  }, [targetLocation]);
+  }, [targetLocation, mapInstance, isMounted]);
   // Handle Tool interactions
   useEffect(() => {
     if (!mapInstance.current) return;
@@ -177,7 +177,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(select);
       };
     }
-  }, [activeTool, onFeaturesChange, activeCatalogItem, vectorSource]);
+  }, [activeTool, onFeaturesChange, activeCatalogItem]);
   // Initial Map Construction
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
