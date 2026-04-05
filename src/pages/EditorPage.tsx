@@ -37,7 +37,10 @@ export function EditorPage() {
   });
   useEffect(() => {
     if (isMobile !== undefined) {
-      setIsSidebarOpen(!isMobile);
+      setIsSidebarOpen(prev => {
+        const newValue = !isMobile;
+        return prev === newValue ? prev : newValue;
+      });
     }
   }, [isMobile]);
   const { data: project, isLoading, error } = useQuery({
@@ -88,18 +91,22 @@ export function EditorPage() {
       toast.warning('Le canevas est vide.');
       return;
     }
+    console.log('Export clicked. Features count:', features?.length ?? 0);
     try {
       const csv = generateProjectCSV(features);
+      console.log('CSV generated (first 300 chars):', csv.substring(0, 300));
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `terrasketch-${project?.name || id}.csv`);
+      link.setAttribute('download', `terrasketch-${project?.name || id || 'project'}.csv`);
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      link.remove();
+      setTimeout(() => { URL.revokeObjectURL(url); console.log('Object URL revoked'); }, 250);
       toast.success('Rapport de projet exporté.');
     } catch (err) {
+      console.error('Export error:', err);
       toast.error('Erreur lors de l\'exportation.');
     }
   };

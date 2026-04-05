@@ -50,6 +50,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
             maxZoom: 20
           });
         }
+        onFeaturesChange?.(vectorSource.current.getFeatures());
       }
       initialLoaded.current = true;
     }
@@ -135,7 +136,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     } else if (activeTool === 'select') {
       const select = new Select({
         style: (feature) => {
-          const originalStyle = map.getLayers().getArray()[2].getStyle() as any;
+          const originalStyle = (map.getLayers().getArray()[2] as any).getStyle() as any;
           const styles = (typeof originalStyle === 'function' ? originalStyle(feature) : originalStyle) as any;
           const styleArray = Array.isArray(styles) ? styles : [styles];
           return styleArray.map((s: any) => {
@@ -176,7 +177,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(select);
       };
     }
-  }, [activeTool, onFeaturesChange, activeCatalogItem]);
+  }, [activeTool, onFeaturesChange, activeCatalogItem, vectorSource]);
   // Initial Map Construction
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
