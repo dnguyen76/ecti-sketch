@@ -4,11 +4,12 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
 import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu } from 'lucide-react';
+import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn, serializeFeatures } from '@/lib/utils';
+import { generateProjectCSV } from '@/lib/export-helpers';
 import { toast } from 'sonner';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project, CatalogItem } from '@shared/types';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -19,6 +20,7 @@ export interface LayerSettings {
 }
 export function EditorPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const { id } = useParams<{ id: string }>();
   const [activeTool, setActiveTool] = useState('select');
@@ -38,11 +40,14 @@ export function EditorPage() {
     enabled: !!id,
   });
   const saveMutation = useMutation({
-    mutationFn: (designData: any) => api(`/api/projects/${id}`, {
+    mutationFn: (update: Partial<Project>) => api<Project>(`/api/projects/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ designData }),
+      body: JSON.stringify(update),
     }),
-    onSuccess: () => toast.success('Design saved successfully'),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['project', id], updated);
+      toast.success('Design saved successfully');
+    },
     onError: () => toast.error('Failed to save design')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
@@ -50,7 +55,31 @@ export function EditorPage() {
   }, []);
   const handleSave = () => {
     if (!id) return;
-    saveMutation.mutate(serializeFeatures(features));
+    saveMutation.mutate({ designData: serializeFeatures(features) });
+  };
+  const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
+    if (!id) return;
+    saveMutation.mutate({ catalog: newCatalog });
+  };
+  const handleExportCSV = () => {
+    if (!features.length) {
+      toast.warning('No items to export yet');
+      return;
+    }
+    try {
+      const csv = generateProjectCSV(features);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `terrasketch-report-${project?.name || id}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success('Project report exported!');
+    } catch (err) {
+      toast.error('Failed to generate export');
+    }
   };
   const tools = [
     { id: 'select', icon: MousePointer2, label: 'Select' },
@@ -108,6 +137,14 @@ export function EditorPage() {
           />
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleExportCSV}
+            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-md px-3 sm:px-4 hidden md:flex"
+          >
+            <FileText size={18} />
+            <span>Export CSV</span>
+          </Button>
           <Button
             onClick={handleSave}
             disabled={saveMutation.isPending}
@@ -172,6 +209,8 @@ export function EditorPage() {
           onTabChange={setSidebarTab}
           layerSettings={layerSettings}
           onLayerSettingsChange={setLayerSettings}
+          projectCatalog={project.catalog}
+          onCatalogUpdate={handleCatalogUpdate}
           onSelectItem={(item) => {
             setSelectedCatalogItem(item);
             setActiveTool('draw');

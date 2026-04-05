@@ -4,7 +4,10 @@ import GeoJSON from 'ol/format/GeoJSON';
 import { Feature } from 'ol';
 import XYZ from 'ol/source/XYZ';
 import TileWMS from 'ol/source/TileWMS';
+import { getArea } from 'ol/sphere';
+import { getCenter } from 'ol/extent';
 import type { CatalogCategory } from "@shared/types";
+export { getArea, getCenter };
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }

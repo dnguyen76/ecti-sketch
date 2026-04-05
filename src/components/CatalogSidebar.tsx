@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { MOCK_CATALOG } from '@shared/mock-data';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, Map as MapIcon, Layers, Trash2, ChevronRight } from 'lucide-react';
+import { Search, Check, X, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, Download, FileSpreadsheet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { parseCatalogExcel, generateCatalogExcel } from '@/lib/export-helpers';
+import { toast } from 'sonner';
 interface CatalogSidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -22,6 +24,8 @@ interface CatalogSidebarProps {
   onTabChange: (tab: 'catalog' | 'layers') => void;
   layerSettings: LayerSettings;
   onLayerSettingsChange: (settings: LayerSettings) => void;
+  projectCatalog?: CatalogItem[];
+  onCatalogUpdate?: (catalog: CatalogItem[]) => void;
 }
 export function CatalogSidebar({
   isOpen,
@@ -32,18 +36,44 @@ export function CatalogSidebar({
   activeTab,
   onTabChange,
   layerSettings,
-  onLayerSettingsChange
+  onLayerSettingsChange,
+  projectCatalog,
+  onCatalogUpdate
 }: CatalogSidebarProps) {
   const [search, setSearch] = useState('');
   const [catalogFilter, setCatalogFilter] = useState<CatalogCategory | 'all'>('all');
-  const filteredItems = MOCK_CATALOG.filter(item => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const currentCatalog = projectCatalog || MOCK_CATALOG;
+  const filteredItems = currentCatalog.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
     const matchesTab = catalogFilter === 'all' || item.category === catalogFilter;
     return matchesSearch && matchesTab;
   });
+  const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const items = await parseCatalogExcel(file);
+      onCatalogUpdate?.(items);
+      toast.success(`Imported ${items.length} items to project catalog!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to parse Excel');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+  const handleExportExcel = () => {
+    const blob = generateCatalogExcel(currentCatalog);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `catalog-export.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   if (!isOpen) return null;
   return (
-    <motion.div 
+    <motion.div
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
@@ -65,13 +95,40 @@ export function CatalogSidebar({
       </Tabs>
       {activeTab === 'catalog' ? (
         <div className="flex flex-col gap-4 flex-1 overflow-hidden">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
-            <Input
-              placeholder="Filter catalog..."
-              className="pl-9 sketch-border bg-muted/30 border-none focus-visible:ring-forest text-sm"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
+              <Input
+                placeholder="Filter items..."
+                className="pl-9 sketch-border bg-muted/30 border-none focus-visible:ring-forest text-sm h-9"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              className="sketch-border h-9 w-9 shrink-0"
+              title="Import Excel Catalog"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload size={14} />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="sketch-border h-9 w-9 shrink-0"
+              title="Export Current Catalog"
+              onClick={handleExportExcel}
+            >
+              <Download size={14} />
+            </Button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept=".xlsx,.xls"
+              onChange={handleImportExcel}
             />
           </div>
           <ScrollArea className="flex-none -mx-1">
@@ -123,6 +180,12 @@ export function CatalogSidebar({
                   </div>
                 </motion.div>
               ))}
+              {filteredItems.length === 0 && (
+                <div className="text-center py-10 opacity-50 space-y-2">
+                  <FileSpreadsheet className="mx-auto text-muted-foreground" size={32} />
+                  <p className="text-xs font-display">No items found</p>
+                </div>
+              )}
             </div>
           </ScrollArea>
         </div>
@@ -187,7 +250,7 @@ export function CatalogSidebar({
       )}
       <AnimatePresence>
         {selectedItem && activeTab === 'catalog' && (
-          <motion.div 
+          <motion.div
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
@@ -195,7 +258,7 @@ export function CatalogSidebar({
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-bold text-forest uppercase tracking-widest">Active Brush</span>
-              <button 
+              <button
                 onClick={(e) => { e.stopPropagation(); onClearSelection?.(); }}
                 className="text-forest hover:bg-forest hover:text-white p-1 rounded-md transition-colors"
               >

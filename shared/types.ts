@@ -19,6 +19,7 @@ export interface Project {
   date: string;
   thumbnail: string;
   designData?: any; // Serialized GeoJSON
+  catalog?: CatalogItem[]; // Project-specific catalog overrides
 }
 export interface User {
   id: string;
