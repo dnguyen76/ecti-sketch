@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
@@ -13,7 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project, CatalogItem } from '@shared/types';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 export interface LayerSettings {
   baseLayer: 'osm' | 'ign-ortho';
   showCadastre: boolean;
@@ -26,7 +26,7 @@ export function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const [activeTool, setActiveTool] = useState('select');
   const [sidebarTab, setSidebarTab] = useState<'catalog' | 'layers'>('catalog');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Default false for better mobile/init flow
   const [selectedCatalogItem, setSelectedCatalogItem] = useState<CatalogItem | null>(null);
   const [features, setFeatures] = useState<any[]>([]);
   const [targetLocation, setTargetLocation] = useState<{ coords: [number, number], name: string } | null>(null);
@@ -35,6 +35,12 @@ export function EditorPage() {
     showCadastre: false,
     cadastreOpacity: 0.5,
   });
+  // Sync sidebar state with mobile detection once determined
+  useEffect(() => {
+    if (isMobile !== undefined) {
+      setIsSidebarOpen(!isMobile);
+    }
+  }, [isMobile]);
   const { data: project, isLoading, error } = useQuery({
     queryKey: ['project', id],
     queryFn: () => api<Project>(`/api/projects/${id}`),
@@ -160,12 +166,12 @@ export function EditorPage() {
                 <Tooltip key={tool.id}>
                   <TooltipTrigger asChild>
                     <Button
-                      variant={(activeTool === tool.id && sidebarTab === 'catalog') || (tool.id === 'layers' && sidebarTab === 'layers') ? 'default' : 'ghost'}
+                      variant={(activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || (tool.id === 'layers' && sidebarTab === 'layers') ? 'default' : 'ghost'}
                       size="icon"
                       onClick={() => handleToolClick(tool.id)}
                       className={cn(
                         "rounded-md transition-all h-10 w-10",
-                        ((activeTool === tool.id && sidebarTab === 'catalog') || (tool.id === 'layers' && sidebarTab === 'layers'))
+                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || (tool.id === 'layers' && sidebarTab === 'layers'))
                           ? "bg-forest text-white scale-110 shadow-lg"
                           : "hover:bg-muted"
                       )}
@@ -181,10 +187,7 @@ export function EditorPage() {
             </div>
           </TooltipProvider>
         </div>
-        <motion.div 
-          layout
-          className="flex-1 relative z-0"
-        >
+        <motion.div layout className="flex-1 relative z-0">
           <MapCanvas
             activeTool={activeTool}
             onFeaturesChange={handleFeaturesChange}

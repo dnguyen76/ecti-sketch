@@ -30,6 +30,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const initialLoaded = useRef(false);
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
   useEffect(() => {
     if (initialData && vectorSource.current && !initialLoaded.current) {
       const features = deserializeFeatures(initialData);
@@ -69,17 +74,27 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }));
       pinSource.current.clear();
       pinSource.current.addFeature(pin);
-      const timeout = setTimeout(() => pinSource.current.clear(), 5000);
+      const timeout = setTimeout(() => {
+        if (isMounted.current) pinSource.current.clear();
+      }, 5000);
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
-    map.getInteractions().getArray()
-      .filter(i => i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap)
-      .forEach(i => map.removeInteraction(i));
+    // Explicit cleanup of previous tool interactions
+    const interactions = map.getInteractions().getArray();
+    const toRemove = interactions.filter(i => 
+      i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap
+    );
+    toRemove.forEach(i => map.removeInteraction(i));
     const snap = new Snap({ source: vectorSource.current });
+    const triggerChange = () => {
+      if (isMounted.current && onFeaturesChange) {
+        onFeaturesChange(vectorSource.current.getFeatures());
+      }
+    };
     if (activeTool === 'draw') {
       const type = activeCatalogItem ? getGeometryTypeForItem(activeCatalogItem.category) : 'Polygon';
       const draw = new Draw({ source: vectorSource.current, type: type as any });
@@ -93,7 +108,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
             price: activeCatalogItem.price
           });
         }
-        setTimeout(() => onFeaturesChange?.(vectorSource.current.getFeatures()), 100);
+        setTimeout(triggerChange, 100);
       };
       map.addInteraction(draw);
       map.addInteraction(snap);
@@ -106,7 +121,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     } else if (activeTool === 'select') {
       const select = new Select();
       const modify = new Modify({ features: select.getFeatures() });
-      const modifyEndHandler = () => onFeaturesChange?.(vectorSource.current.getFeatures());
+      const modifyEndHandler = () => triggerChange();
       map.addInteraction(select);
       map.addInteraction(modify);
       map.addInteraction(snap);
@@ -124,7 +139,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
           vectorSource.current.removeFeature(f);
         });
         select.getFeatures().clear();
-        onFeaturesChange?.(vectorSource.current.getFeatures());
+        triggerChange();
       };
       map.addInteraction(select);
       select.on('select', selectHandler);
@@ -177,7 +192,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     cadastreLayerRef.current = new TileLayer({ visible: false, opacity: 0.5 });
     const map = new Map({
       target: mapElement.current,
-      layers: [baseLayerRef.current, cadastreLayerRef.current, vectorLayer, new VectorLayer({ source: pinSource.current })],
+      layers: [
+        baseLayerRef.current, 
+        cadastreLayerRef.current, 
+        vectorLayer, 
+        new VectorLayer({ source: pinSource.current })
+      ],
       view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 19, maxZoom: 22 }),
       controls: defaultControls({ zoom: false, rotate: false }),
     });
