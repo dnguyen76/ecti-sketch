@@ -80,7 +80,8 @@ function runSetupCommands() {
     const commands = [
     "bun add ol@^10.2.1 xlsx@^0.18.5",
     "bun add xlsx@^0.18.5",
-    "bun add ol xlsx"
+    "bun add ol xlsx",
+    "bun add xlsx"
 ];
     
     if (commands.length === 0) {
