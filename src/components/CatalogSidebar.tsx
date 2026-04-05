@@ -72,8 +72,10 @@ export function CatalogSidebar({
       a.download = `terrasketch-sample-catalog.xlsx`;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 250);
       toast.success("Modèle téléchargé !");
     } catch (err) {
       toast.error("Erreur téléchargement modèle.");
@@ -124,7 +126,7 @@ export function CatalogSidebar({
                       variant="outline"
                       className="flex-1 sketch-border h-9 bg-forest/5 text-forest border-forest/30 hover:bg-forest hover:text-white hover:rotate-1 transition-all shadow-sm gap-2 text-[10px] font-display"
                       onClick={handleDownloadSample}
-                      aria-label="Download sample excel"
+                      aria-label="Télécharger le modèle Excel d'exemple (60+ éléments professionnels pour catalogue Terrasketch)"
                     >
                       <FileSpreadsheet size={16} />
                       <span>Modèle Pro</span>
@@ -154,24 +156,22 @@ export function CatalogSidebar({
               <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.xls" onChange={handleImportExcel} />
             </div>
           </div>
-          <ScrollArea className="flex-none -mx-1" orientation="horizontal">
-            <div className="flex gap-1 p-1">
-              {['all', 'plant', 'hardscape', 'water', 'structure'].map((cat) => (
-                <Button
-                  key={cat}
-                  variant={catalogFilter === cat ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setCatalogFilter(cat as any)}
-                  className={cn(
-                    "text-[9px] uppercase font-bold tracking-tight h-7 px-3 sketch-border transition-all",
-                    catalogFilter === cat ? "bg-forest text-white shadow-inner" : "text-muted-foreground hover:border-forest/50"
-                  )}
-                >
-                  {cat === 'all' ? 'Tous' : cat}
-                </Button>
-              ))}
-            </div>
-          </ScrollArea>
+          <div className="flex-none -mx-1 flex gap-1 p-1 overflow-x-auto pb-2 scrollbar-hide">
+            {['all', 'plant', 'hardscape', 'water', 'structure'].map((cat) => (
+              <Button
+                key={cat}
+                variant={catalogFilter === cat ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setCatalogFilter(cat as any)}
+                className={cn(
+                  "text-[9px] uppercase font-bold tracking-tight h-7 px-3 sketch-border transition-all",
+                  catalogFilter === cat ? "bg-forest text-white shadow-inner" : "text-muted-foreground hover:border-forest/50"
+                )}
+              >
+                {cat === 'all' ? 'Tous' : cat}
+              </Button>
+            ))}
+          </div>
           <ScrollArea className="flex-1 -mx-2 px-2">
             <div className="grid grid-cols-1 gap-2 pb-24">
               {filteredItems.map((item) => (
