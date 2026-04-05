@@ -62,8 +62,8 @@ export function EditorPage() {
     saveMutation.mutate({ catalog: newCatalog });
   };
   const handleExportCSV = () => {
-    if (!features.length) {
-      toast.warning('No items to export yet');
+    if (!features || features.length === 0) {
+      toast.warning('Your canvas is empty! Add some elements to export.');
       return;
     }
     try {
@@ -76,16 +76,16 @@ export function EditorPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast.success('Project report exported!');
+      toast.success('Project report exported successfully!');
     } catch (err) {
-      toast.error('Failed to generate export');
+      toast.error('Failed to generate export file.');
     }
   };
   const tools = [
-    { id: 'select', icon: MousePointer2, label: 'Select' },
-    { id: 'draw', icon: Pencil, label: 'Draw' },
-    { id: 'erase', icon: Eraser, label: 'Erase' },
-    { id: 'layers', icon: Layers, label: 'Layers' },
+    { id: 'select', icon: MousePointer2, label: 'Select & Modify' },
+    { id: 'draw', icon: Pencil, label: 'Sketch Mode' },
+    { id: 'erase', icon: Eraser, label: 'Erase Elements' },
+    { id: 'layers', icon: Layers, label: 'Map Layers' },
   ];
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
@@ -93,7 +93,10 @@ export function EditorPage() {
       setIsSidebarOpen(true);
     } else {
       setActiveTool(toolId);
-      if (toolId === 'draw') setIsSidebarOpen(true);
+      if (toolId === 'draw') {
+        setSidebarTab('catalog');
+        setIsSidebarOpen(true);
+      }
     }
   };
   if (isLoading) return (
@@ -140,7 +143,10 @@ export function EditorPage() {
           <Button
             variant="outline"
             size="icon"
-            className="sketch-border bg-background shadow-md lg:hidden"
+            className={cn(
+              "sketch-border bg-background shadow-md lg:hidden",
+              isSidebarOpen && "border-forest text-forest"
+            )}
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           >
             <Menu size={20} />
@@ -198,6 +204,7 @@ export function EditorPage() {
           onSelectItem={(item) => {
             setSelectedCatalogItem(item);
             setActiveTool('draw');
+            setSidebarTab('catalog');
             if (isMobile) setIsSidebarOpen(false);
           }}
           onClearSelection={() => setSelectedCatalogItem(null)}
@@ -212,15 +219,15 @@ export function EditorPage() {
             className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-md px-3 sm:px-4 hidden md:flex"
           >
             <FileText size={18} />
-            <span>Export CSV</span>
+            <span>Export CSV Report</span>
           </Button>
           <Button
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-3 sm:px-4"
+            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-6 py-5 text-lg font-display"
           >
-            {saveMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
-            <span className="hidden sm:inline">{saveMutation.isPending ? 'Saving...' : 'Save'}</span>
+            {saveMutation.isPending ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
+            <span>{saveMutation.isPending ? 'Saving...' : 'Save Design'}</span>
           </Button>
         </div>
       </div>

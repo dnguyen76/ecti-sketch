@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, X, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, Download, FileSpreadsheet } from 'lucide-react';
+import { Search, Check, X, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, FileSpreadsheet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseCatalogExcel, generateCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
+import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
 import { toast } from 'sonner';
 interface CatalogSidebarProps {
   isOpen: boolean;
@@ -62,24 +62,21 @@ export function CatalogSidebar({
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
-  const handleExportExcel = () => {
-    const blob = generateCatalogExcel(currentCatalog);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `catalog-export.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
   const handleDownloadSample = () => {
-    const blob = generateSampleCatalogExcel();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `terrasketch-sample-catalog.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.info("Sample catalog downloaded. Use it as a template!");
+    try {
+      const blob = generateSampleCatalogExcel();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `terrasketch-sample-catalog.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("Downloaded! Sample catalog template is ready.");
+    } catch (err) {
+      toast.error("Failed to generate sample catalog.");
+    }
   };
   if (!isOpen) return null;
   return (
@@ -109,7 +106,7 @@ export function CatalogSidebar({
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
               <Input
-                placeholder="Filter items..."
+                placeholder="Search items..."
                 className="pl-9 sketch-border bg-muted/30 border-none focus-visible:ring-forest text-sm h-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -127,11 +124,11 @@ export function CatalogSidebar({
             <Button
               variant="outline"
               size="icon"
-              className="sketch-border h-9 w-9 shrink-0 hover:bg-forest hover:text-white"
-              title="Download Sample Template"
+              className="sketch-border h-9 w-9 shrink-0 bg-forest/5 text-forest border-forest/30 hover:bg-forest hover:text-white transition-all shadow-sm"
+              title="Download Sample Catalog (Excel)"
               onClick={handleDownloadSample}
             >
-              <FileSpreadsheet size={14} />
+              <FileSpreadsheet size={16} />
             </Button>
             <input
               type="file"
@@ -191,9 +188,12 @@ export function CatalogSidebar({
                 </motion.div>
               ))}
               {filteredItems.length === 0 && (
-                <div className="text-center py-10 opacity-50 space-y-2">
+                <div className="text-center py-10 opacity-50 space-y-3">
                   <FileSpreadsheet className="mx-auto text-muted-foreground" size={32} />
-                  <p className="text-xs font-display">No items found</p>
+                  <p className="text-xs font-display">No items matching your search</p>
+                  <Button variant="link" size="sm" onClick={handleDownloadSample} className="text-forest">
+                    Download sample template
+                  </Button>
                 </div>
               )}
             </div>
