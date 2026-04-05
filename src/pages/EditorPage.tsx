@@ -114,7 +114,7 @@ export function EditorPage() {
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
-      <header className="absolute top-4 left-4 right-4 z-[50] flex justify-between items-center pointer-events-none gap-2">
+      <header className="absolute top-4 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-2">
         <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-xl">
           <Button
             variant="outline"
@@ -164,7 +164,7 @@ export function EditorPage() {
         </div>
       </header>
       <div className="flex-1 flex relative">
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 z-[60] flex flex-col">
+        <div className="absolute left-2 top-1/2 -translate-y-1/2 z-[80] flex flex-col">
           <TooltipProvider>
             <div className="bg-background sketch-border p-1.5 shadow-md flex flex-col gap-1.5">
               {tools.map((tool) => (
