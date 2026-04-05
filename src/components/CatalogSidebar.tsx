@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Search, Check, X, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, Download, FileSpreadsheet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseCatalogExcel, generateCatalogExcel } from '@/lib/export-helpers';
+import { parseCatalogExcel, generateCatalogExcel, generateSampleCatalogExcel } from '@/lib/utils/export-helpers';
 import { toast } from 'sonner';
 interface CatalogSidebarProps {
   isOpen: boolean;
@@ -71,6 +71,16 @@ export function CatalogSidebar({
     a.click();
     URL.revokeObjectURL(url);
   };
+  const handleDownloadSample = () => {
+    const blob = generateSampleCatalogExcel();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `terrasketch-sample-catalog.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.info("Sample catalog downloaded. Use it as a template!");
+  };
   if (!isOpen) return null;
   return (
     <motion.div
@@ -108,7 +118,7 @@ export function CatalogSidebar({
             <Button
               variant="outline"
               size="icon"
-              className="sketch-border h-9 w-9 shrink-0"
+              className="sketch-border h-9 w-9 shrink-0 hover:bg-forest hover:text-white"
               title="Import Excel Catalog"
               onClick={() => fileInputRef.current?.click()}
             >
@@ -117,11 +127,11 @@ export function CatalogSidebar({
             <Button
               variant="outline"
               size="icon"
-              className="sketch-border h-9 w-9 shrink-0"
-              title="Export Current Catalog"
-              onClick={handleExportExcel}
+              className="sketch-border h-9 w-9 shrink-0 hover:bg-forest hover:text-white"
+              title="Download Sample Template"
+              onClick={handleDownloadSample}
             >
-              <Download size={14} />
+              <FileSpreadsheet size={14} />
             </Button>
             <input
               type="file"
