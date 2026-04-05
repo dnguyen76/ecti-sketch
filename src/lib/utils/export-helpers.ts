@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
+import { getCenter } from 'ol/extent';
 import { Feature } from 'ol';
-import { getArea, getCenter, toLonLat } from '../utils';
+import { getArea, toLonLat } from '../utils';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
 /**
  * Generates a professional CSV report for the landscape project.
@@ -21,8 +22,8 @@ export function generateProjectCSV(features: Feature[]): string {
       if (type === 'Polygon' || type === 'MultiPolygon') {
         area = getArea(geom);
       }
-      const extent = geom.getExtent();
-      const centroid = getCenter(extent);
+      const extentBox = geom.getExtent();
+      const centroid = extentBox ? getCenter(extentBox) : [0, 0];
       // Convert EPSG:3857 (Map) to EPSG:4326 (WGS84)
       lonLat = toLonLat(centroid);
     }
