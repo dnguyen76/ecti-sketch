@@ -77,7 +77,7 @@ export function CatalogSidebar({
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
-      className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-40 flex flex-col p-4 gap-4 shadow-2xl lg:relative lg:translate-x-0"
+      className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-4 gap-4 shadow-2xl lg:relative lg:translate-x-0"
     >
       <div className="flex items-center justify-between lg:hidden mb-2">
         <h3 className="font-display text-forest text-lg">Tools & Catalog</h3>
