@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { motion, AnimatePresence } from 'framer-motion';
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project } from '@shared/types';
@@ -68,27 +68,13 @@ export function HomePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-12 md:py-20 lg:py-24 space-y-16">
           <section className="text-center space-y-6">
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-6xl md:text-8xl text-sketch-heading text-forest"
-            >
+            <h1 className="animate-in fade-in-20 slide-in-from-top-12 duration-1000 text-6xl md:text-8xl text-sketch-heading text-forest">
               TerraSketch
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto italic"
-            >
+            </h1>
+            <p className="animate-in fade-in-10 slide-in-from-top-8 duration-1000 delay-200 text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto italic">
               Hand-sketched precision for the modern landscape architect.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4 }}
-              className="flex justify-center pt-4"
-            >
+            </p>
+            <div className="animate-in fade-in scale-in-95 duration-1000 delay-400 flex justify-center pt-4">
               <Button
                 size="lg"
                 disabled={createMutation.isPending}
@@ -102,7 +88,7 @@ export function HomePage() {
                 )}
                 Start New Design
               </Button>
-            </motion.div>
+            </div>
           </section>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogContent>
@@ -162,50 +148,43 @@ export function HomePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <AnimatePresence>
-                  {projects?.map((proj, idx) => (
-                    <motion.div
-                      key={proj.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ delay: idx * 0.1 }}
-                      whileHover={{ y: -5, rotate: idx % 2 === 0 ? 0.5 : -0.5 }}
-                      className="group relative"
+                {projects?.map((proj, idx) => (
+                  <div
+                    key={proj.id}
+                    className={`transition-all duration-300 hover:-translate-y-2 hover:rotate-${idx % 2 === 0 ? '1' : '-1'} origin-bottom group-hover:scale-105 group relative delay-${idx * 50}ms animate-in fade-in slide-in-from-bottom-4`}
+                  >
+                    <Card
+                      className="sketch-card overflow-hidden cursor-pointer hover:border-forest/30 transition-colors h-full"
+                      onClick={() => navigate(`/editor/${proj.id}`)}
                     >
-                      <Card
-                        className="sketch-card overflow-hidden cursor-pointer hover:border-forest/30 transition-colors h-full"
-                        onClick={() => navigate(`/editor/${proj.id}`)}
-                      >
-                        <div className="aspect-video overflow-hidden -mx-6 -mt-6 mb-4 relative">
-                          <img
-                            src={proj.thumbnail}
-                            alt={proj.name}
-                            className="w-full h-full object-cover filter sepia-[0.2] transition-transform group-hover:scale-105"
-                          />
-                          <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors" />
-                        </div>
-                        <CardHeader className="p-0">
-                          <CardTitle className="text-xl font-display group-hover:text-forest transition-colors">
-                            {proj.name}
-                          </CardTitle>
-                          <CardDescription>Last edited: {proj.date}</CardDescription>
-                        </CardHeader>
-                      </Card>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 hover:bg-destructive hover:text-white"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (confirm('Delete this sketch?')) deleteMutation.mutate(proj.id);
-                        }}
-                      >
-                        <Trash2 size={16} />
-                      </Button>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
+                      <div className="aspect-video overflow-hidden -mx-6 -mt-6 mb-4 relative">
+                        <img
+                          src={proj.thumbnail}
+                          alt={proj.name}
+                          className="w-full h-full object-cover filter sepia-[0.2] transition-transform group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors" />
+                      </div>
+                      <CardHeader className="p-0">
+                        <CardTitle className="text-xl font-display group-hover:text-forest transition-colors">
+                          {proj.name}
+                        </CardTitle>
+                        <CardDescription>Last edited: {proj.date}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 hover:bg-destructive hover:text-white"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm('Delete this sketch?')) deleteMutation.mutate(proj.id);
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                ))}
                 {projects?.length === 0 && (
                   <div className="col-span-full text-center py-20 border-2 border-dashed sketch-border opacity-50">
                     <p className="font-display text-2xl">Your canvas is empty...</p>
