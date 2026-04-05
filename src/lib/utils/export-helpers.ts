@@ -1,9 +1,10 @@
 import * as XLSX from 'xlsx';
 import { Feature } from 'ol';
-import { getArea, getCenter } from '../utils';
+import { getArea, getCenter, toLonLat } from '../utils';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
 /**
  * Generates a professional CSV report for the landscape project.
+ * Corrects projection from Web Mercator (EPSG:3857) to Lon/Lat (EPSG:4326).
  */
 export function generateProjectCSV(features: Feature[]): string {
   const headers = [
@@ -15,13 +16,15 @@ export function generateProjectCSV(features: Feature[]): string {
     const geom = f.getGeometry();
     const type = geom?.getType() ?? 'Unknown';
     let area = 0;
-    let centroid: number[] = [0, 0];
+    let lonLat: number[] = [0, 0];
     if (geom) {
       if (type === 'Polygon' || type === 'MultiPolygon') {
         area = getArea(geom);
       }
       const extent = geom.getExtent();
-      centroid = getCenter(extent);
+      const centroid = getCenter(extent);
+      // Convert EPSG:3857 (Map) to EPSG:4326 (WGS84)
+      lonLat = toLonLat(centroid);
     }
     return [
       props.id || 'N/A',
@@ -31,8 +34,8 @@ export function generateProjectCSV(features: Feature[]): string {
       props.icon || '',
       (props.tags || []).join('; '),
       type,
-      centroid[0].toFixed(6),
-      centroid[1].toFixed(6),
+      lonLat[0].toFixed(6),
+      lonLat[1].toFixed(6),
       area.toFixed(2),
       JSON.stringify(Object.fromEntries(Object.entries(props).filter(([k]) => k !== 'geometry')))
     ];
@@ -61,7 +64,7 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
     if (!category) return;
     const sheet = workbook.Sheets[sheetName];
     const rows = XLSX.utils.sheet_to_json<any>(sheet);
-    rows.forEach((row, index) => {
+    rows.forEach((row) => {
       if (!row.id || !row.name) return;
       items.push({
         id: String(row.id),

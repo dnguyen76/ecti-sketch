@@ -90,6 +90,7 @@ export function EditorPage() {
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
       setSidebarTab('layers');
+      setActiveTool('select');
       setIsSidebarOpen(true);
     } else {
       setActiveTool(toolId);

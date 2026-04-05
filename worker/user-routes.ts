@@ -21,11 +21,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const { name } = (await c.req.json()) as { name?: string };
     if (!name?.trim()) return bad(c, 'Name required');
     const project = {
+      ...ProjectEntity.initialState,
       id: crypto.randomUUID(),
       name: name.trim(),
-      date: new Date().toISOString().split('T')[0],
-      thumbnail: "https://images.unsplash.com/photo-1558905619-1725426374c2?q=80&w=400&h=300&auto=format&fit=crop",
-      designData: { type: "FeatureCollection", features: [] }
     };
     return ok(c, await ProjectEntity.create(c.env, project));
   });
