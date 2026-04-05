@@ -2,6 +2,17 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Leaf, Map as MapIcon, ArrowRight, History, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,6 +23,8 @@ import { toast } from 'sonner';
 export function HomePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [projectName, setProjectName] = React.useState('');
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api<{ items: Project[] }>('/api/projects').then(res => res.items),
@@ -21,11 +34,12 @@ export function HomePage() {
       method: 'POST',
       body: JSON.stringify({ name }),
     }),
-    onSuccess: (newProject) => {
+    onSuccess: async (newProject: Project) => {
+      await queryClient.invalidateQueries({ queryKey: ['projects'] });
       toast.success('Project created!');
       navigate(`/editor/${newProject.id}`);
     },
-    onError: () => toast.error('Failed to create project'),
+    onError: (error: unknown) => toast.error(`Failed to create project: ${String(error)}`),
   });
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/projects/${id}`, { method: 'DELETE' }),
@@ -34,12 +48,6 @@ export function HomePage() {
       toast.success('Project deleted');
     },
   });
-  const handleCreateProject = () => {
-    const name = prompt('Enter project name:', 'Mon Nouveau Jardin');
-    if (name?.trim()) {
-      createMutation.mutate(name.trim());
-    }
-  };
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
       <ThemeToggle />
@@ -73,21 +81,69 @@ export function HomePage() {
               transition={{ delay: 0.4 }}
               className="flex justify-center pt-4"
             >
-              <Button
-                size="lg"
-                onClick={handleCreateProject}
-                disabled={createMutation.isPending}
-                className="sketch-border bg-forest hover:bg-forest-dark text-white px-8 py-8 text-xl group"
-              >
-                {createMutation.isPending ? (
-                  <Loader2 className="mr-2 animate-spin" />
-                ) : (
-                  <Plus className="mr-2 group-hover:rotate-90 transition-transform" />
-                )}
-                Start New Design
-              </Button>
+              <DialogTrigger asChild>
+                <Button
+                  size="lg"
+                  disabled={createMutation.isPending}
+                  className="sketch-border bg-forest hover:bg-forest-dark text-white px-8 py-8 text-xl group"
+                >
+                  {createMutation.isPending ? (
+                    <Loader2 className="mr-2 animate-spin" />
+                  ) : (
+                    <Plus className="mr-2 group-hover:rotate-90 transition-transform" />
+                  )}
+                  Start New Design
+                </Button>
+              </DialogTrigger>
             </motion.div>
           </section>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Project</DialogTitle>
+                <DialogDescription>
+                  Enter name for your landscape design.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center">
+                  <Label htmlFor="name">Name</Label>
+                  <Input
+                    id="name"
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    placeholder="Mon Nouveau Jardin"
+                    className="col-span-3"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={!projectName?.trim() || createMutation.isPending}
+                  onClick={() => {
+                    createMutation.mutate(projectName.trim());
+                    setProjectName('');
+                    setDialogOpen(false);
+                  }}
+                >
+                  {createMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="mr-2 h-4 w-4" />
+                  )}
+                  Create
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           <section className="space-y-8">
             <div className="flex items-center justify-between border-b-2 border-foreground/5 pb-2">
               <h2 className="text-3xl text-sketch-heading flex items-center gap-2">
