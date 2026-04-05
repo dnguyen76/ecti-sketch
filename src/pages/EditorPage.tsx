@@ -114,7 +114,7 @@ export function EditorPage() {
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
-      <header className="absolute top-4 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-2">
+      <header className="absolute top-6 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-2">
         <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-xl">
           <Button
             variant="outline"
@@ -136,23 +136,7 @@ export function EditorPage() {
             className="flex-1"
           />
         </div>
-        <div className="pointer-events-auto flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={handleExportCSV}
-            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-md px-3 sm:px-4 hidden md:flex"
-          >
-            <FileText size={18} />
-            <span>Export CSV</span>
-          </Button>
-          <Button
-            onClick={handleSave}
-            disabled={saveMutation.isPending}
-            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-3 sm:px-4"
-          >
-            {saveMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
-            <span className="hidden sm:inline">{saveMutation.isPending ? 'Saving...' : 'Save'}</span>
-          </Button>
+        <div className="pointer-events-auto flex items-center">
           <Button
             variant="outline"
             size="icon"
@@ -219,6 +203,26 @@ export function EditorPage() {
           onClearSelection={() => setSelectedCatalogItem(null)}
           selectedItem={selectedCatalogItem}
         />
+      </div>
+      <div className="absolute bottom-4 left-4 right-4 z-[90] flex justify-center items-center pointer-events-none">
+        <div className="pointer-events-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleExportCSV}
+            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-md px-3 sm:px-4 hidden md:flex"
+          >
+            <FileText size={18} />
+            <span>Export CSV</span>
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-3 sm:px-4"
+          >
+            {saveMutation.isPending ? <Loader2 className="animate-spin" size={18} /> : <Save size={18} />}
+            <span className="hidden sm:inline">{saveMutation.isPending ? 'Saving...' : 'Save'}</span>
+          </Button>
+        </div>
       </div>
     </div>
   );
