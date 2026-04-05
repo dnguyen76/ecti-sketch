@@ -35,14 +35,25 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     isMounted.current = true;
     return () => { isMounted.current = false; };
   }, []);
+  // Initialize and load features
   useEffect(() => {
     if (initialData && vectorSource.current && !initialLoaded.current) {
       const features = deserializeFeatures(initialData);
       vectorSource.current.clear();
       vectorSource.current.addFeatures(features);
       initialLoaded.current = true;
+      // Auto-center view on features if they exist
+      if (features.length > 0 && mapInstance.current) {
+        const extent = vectorSource.current.getExtent();
+        mapInstance.current.getView().fit(extent, {
+          padding: [80, 80, 80, 80],
+          duration: 1200,
+          maxZoom: 20
+        });
+      }
     }
   }, [initialData]);
+  // Handle layer settings changes
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {
@@ -59,6 +70,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     }
   }, [layerSettings]);
+  // Handle location search
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
       const view = mapInstance.current.getView();
@@ -80,12 +92,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
+  // Handle Tool interactions
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
-    // Explicit cleanup of previous tool interactions
     const interactions = map.getInteractions().getArray();
-    const toRemove = interactions.filter(i => 
+    const toRemove = interactions.filter(i =>
       i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap
     );
     toRemove.forEach(i => map.removeInteraction(i));
@@ -149,6 +161,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       };
     }
   }, [activeTool, onFeaturesChange, activeCatalogItem]);
+  // Initial Map Construction
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
     const vectorLayer = new VectorLayer({
@@ -193,9 +206,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     const map = new Map({
       target: mapElement.current,
       layers: [
-        baseLayerRef.current, 
-        cadastreLayerRef.current, 
-        vectorLayer, 
+        baseLayerRef.current,
+        cadastreLayerRef.current,
+        vectorLayer,
         new VectorLayer({ source: pinSource.current })
       ],
       view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 19, maxZoom: 22 }),
@@ -203,6 +216,14 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     });
     mapInstance.current = map;
     map.updateSize();
+    // Secondary auto-fit check after map initialization if features were already loaded
+    if (vectorSource.current.getFeatures().length > 0) {
+      map.getView().fit(vectorSource.current.getExtent(), {
+        padding: [80, 80, 80, 80],
+        duration: 0,
+        maxZoom: 20
+      });
+    }
     if (mapElement.current) {
       resizeObserverRef.current = new ResizeObserver(() => {
         if (mapInstance.current) mapInstance.current.updateSize();

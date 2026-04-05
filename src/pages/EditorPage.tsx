@@ -4,7 +4,7 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
 import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText } from 'lucide-react';
+import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn, serializeFeatures } from '@/lib/utils';
 import { generateProjectCSV } from '@/lib/export-helpers';
@@ -26,7 +26,7 @@ export function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const [activeTool, setActiveTool] = useState('select');
   const [sidebarTab, setSidebarTab] = useState<'catalog' | 'layers'>('catalog');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Default false for better mobile/init flow
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedCatalogItem, setSelectedCatalogItem] = useState<CatalogItem | null>(null);
   const [features, setFeatures] = useState<any[]>([]);
   const [targetLocation, setTargetLocation] = useState<{ coords: [number, number], name: string } | null>(null);
@@ -35,7 +35,6 @@ export function EditorPage() {
     showCadastre: false,
     cadastreOpacity: 0.5,
   });
-  // Sync sidebar state with mobile detection once determined
   useEffect(() => {
     if (isMobile !== undefined) {
       setIsSidebarOpen(!isMobile);
@@ -53,16 +52,27 @@ export function EditorPage() {
     }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['project', id], updated);
-      toast.success('Projet sauvegardé');
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: () => toast.error('Échec de la sauvegarde')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
     setFeatures(newFeatures);
   }, []);
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!id) return;
-    saveMutation.mutate({ designData: serializeFeatures(features) });
+    await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
+    toast.success('Projet sauvegardé');
+  };
+  const handleFinishProject = async () => {
+    if (!id) return;
+    try {
+      await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
+      toast.success('Projet sauvegardé - Prêt pour un nouveau ?');
+      navigate('/');
+    } catch (err) {
+      toast.error('Erreur lors de la clôture du projet');
+    }
   };
   const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
     if (!id) return;
@@ -224,6 +234,18 @@ export function EditorPage() {
           >
             <FileText size={18} />
             <span className="font-display">Rapport</span>
+          </Button>
+          <Button
+            variant="default"
+            onClick={handleFinishProject}
+            disabled={saveMutation.isPending}
+            className="sketch-border bg-earth hover:bg-earth-dark text-white gap-2 shadow-lg px-6 h-12 text-lg font-display"
+          >
+            <div className="flex -space-x-1 items-center">
+              <ChevronLeft size={16} />
+              <Home size={18} />
+            </div>
+            <span>Fin Projet</span>
           </Button>
           <Button
             onClick={handleSave}
