@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useClickAway } from 'react-use';
 import { toast } from 'sonner';
+
 interface AddressResult {
   display_name: string;
   lat: string;
@@ -21,29 +22,68 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   useClickAway(containerRef, () => setIsOpen(false));
   useEffect(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    setResults([]);
+    setIsOpen(false);
+
     const timer = setTimeout(async () => {
       if (query.length < 3) {
         setResults([]);
         return;
       }
       setIsLoading(true);
-      try {
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const geocode = async (retryCount = 0, signal: AbortSignal) => {
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=fr&limit=5`,
-          { headers: { 'User-Agent': 'TerraSketch-App/1.0' } }
+          {
+            headers: { 'User-Agent': 'TerraSketch-App/1.0' },
+            signal
+          }
         );
-        const data = await response.json();
-        setResults(data);
-        setIsOpen(true);
+        if (!response.ok) {
+          if (response.status === 429 && retryCount < 2) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
+            return geocode(retryCount + 1, signal);
+          }
+          const errText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errText.slice(0, 200)}`);
+        }
+        const data: AddressResult[] = await response.json();
+        if (!Array.isArray(data)) throw new Error('Invalid data format');
+        return data;
+      };
+
+      try {
+        const resultsData = await geocode(0, controller.signal);
+        setResults(resultsData);
+        if (resultsData.length > 0) setIsOpen(true);
       } catch (error) {
-        console.error('Geocoding error:', error);
+        if (error.name === 'AbortError') return;
+        console.error('Geocoding error:', {
+          message: error instanceof Error ? error.message : String(error),
+          name: error.name,
+          stack: error instanceof Error ? error.stack : undefined
+        });
+        toast.error('Location search failed. Please try again shortly.');
       } finally {
         setIsLoading(false);
+        abortControllerRef.current = null;
       }
     }, 500);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+    };
   }, [query]);
   const handleSelect = (res: AddressResult) => {
     onSelect([parseFloat(res.lon), parseFloat(res.lat)], res.display_name);
