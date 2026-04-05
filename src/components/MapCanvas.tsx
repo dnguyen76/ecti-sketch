@@ -37,20 +37,21 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, []);
   // Initialize and load features
   useEffect(() => {
-    if (initialData && vectorSource.current && !initialLoaded.current) {
+    if (vectorSource.current && !initialLoaded.current) {
       const features = deserializeFeatures(initialData);
       vectorSource.current.clear();
-      vectorSource.current.addFeatures(features);
-      initialLoaded.current = true;
-      // Auto-center view on features if they exist
-      if (features.length > 0 && mapInstance.current) {
-        const extent = vectorSource.current.getExtent();
-        mapInstance.current.getView().fit(extent, {
-          padding: [80, 80, 80, 80],
-          duration: 1200,
-          maxZoom: 20
-        });
+      if (features.length > 0) {
+        vectorSource.current.addFeatures(features);
+        if (mapInstance.current) {
+          const extent = vectorSource.current.getExtent();
+          mapInstance.current.getView().fit(extent, {
+            padding: [100, 100, 100, 100],
+            duration: 1000,
+            maxZoom: 20
+          });
+        }
       }
+      initialLoaded.current = true;
     }
   }, [initialData]);
   // Handle layer settings changes
@@ -75,7 +76,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     if (targetLocation && mapInstance.current) {
       const view = mapInstance.current.getView();
       const coords = fromLonLat(targetLocation.coords);
-      view.animate({ center: coords, zoom: 20, duration: 1500 });
+      view.animate({ center: coords, zoom: 20, duration: 1200 });
       const pin = new Feature({ geometry: new Point(coords), name: targetLocation.name });
       pin.setStyle(new Style({
         image: new Icon({
@@ -120,7 +121,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
             price: activeCatalogItem.price
           });
         }
-        setTimeout(triggerChange, 100);
+        // Small delay to ensure geometry is finalized
+        setTimeout(triggerChange, 50);
       };
       map.addInteraction(draw);
       map.addInteraction(snap);
@@ -131,7 +133,19 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(snap);
       };
     } else if (activeTool === 'select') {
-      const select = new Select();
+      const select = new Select({
+        style: (feature) => {
+          const originalStyle = map.getLayers().getArray()[2].getStyle() as any;
+          const styles = (typeof originalStyle === 'function' ? originalStyle(feature) : originalStyle) as any;
+          const styleArray = Array.isArray(styles) ? styles : [styles];
+          return styleArray.map((s: any) => {
+            const clone = s.clone();
+            if (clone.getStroke()) clone.getStroke().setWidth(5);
+            if (clone.getStroke()) clone.getStroke().setColor('#F4D03F');
+            return clone;
+          });
+        }
+      });
       const modify = new Modify({ features: select.getFeatures() });
       const modifyEndHandler = () => triggerChange();
       map.addInteraction(select);
@@ -147,11 +161,13 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     } else if (activeTool === 'erase') {
       const select = new Select({ multi: true });
       const selectHandler = (e: any) => {
-        e.selected.forEach((f: any) => {
-          vectorSource.current.removeFeature(f);
-        });
-        select.getFeatures().clear();
-        triggerChange();
+        if (e.selected.length > 0) {
+          e.selected.forEach((f: any) => {
+            vectorSource.current.removeFeature(f);
+          });
+          select.getFeatures().clear();
+          triggerChange();
+        }
       };
       map.addInteraction(select);
       select.on('select', selectHandler);
@@ -178,18 +194,19 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         const isPoint = geometry?.getType() === 'Point';
         const textStyle = new Text({
           text: `${icon} ${name}`.trim(),
-          font: isPoint ? 'bold 20px Fredericka the Great, cursive' : '14px Fredericka the Great, cursive',
+          font: isPoint ? 'bold 18px Fredericka the Great, cursive' : '14px Fredericka the Great, cursive',
           fill: new Fill({ color }),
-          stroke: new Stroke({ color: '#fff', width: 3 }),
+          stroke: new Stroke({ color: '#ffffff', width: 4 }), // Stronger halo for readability
           offsetY: isPoint ? -25 : -15,
-          overflow: true
+          overflow: true,
+          padding: [2, 4, 2, 4]
         });
         if (isPoint) {
           return new Style({
             text: textStyle,
             image: new CircleStyle({
               radius: 8,
-              fill: new Fill({ color: color + '66' }),
+              fill: new Fill({ color: color + '99' }),
               stroke: new Stroke({ color: '#ffffff', width: 2 })
             })
           });
@@ -211,19 +228,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         vectorLayer,
         new VectorLayer({ source: pinSource.current })
       ],
-      view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 19, maxZoom: 22 }),
+      view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 18, maxZoom: 22 }),
       controls: defaultControls({ zoom: false, rotate: false }),
     });
     mapInstance.current = map;
     map.updateSize();
-    // Secondary auto-fit check after map initialization if features were already loaded
-    if (vectorSource.current.getFeatures().length > 0) {
-      map.getView().fit(vectorSource.current.getExtent(), {
-        padding: [80, 80, 80, 80],
-        duration: 0,
-        maxZoom: 20
-      });
-    }
     if (mapElement.current) {
       resizeObserverRef.current = new ResizeObserver(() => {
         if (mapInstance.current) mapInstance.current.updateSize();
@@ -237,8 +246,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, []);
   return (
     <div className="w-full h-full relative">
-      <div ref={mapElement} className="absolute inset-0 grayscale-[0.1] contrast-[0.9] brightness-[1.05]" />
-      <div className="absolute inset-0 pointer-events-none border-[12px] border-background border-double opacity-10" />
+      <div ref={mapElement} className="absolute inset-0 grayscale-[0.05] contrast-[0.95] brightness-[1.02]" />
+      <div className="absolute inset-0 pointer-events-none border-[16px] border-background border-double opacity-5" />
     </div>
   );
 }

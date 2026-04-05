@@ -13,7 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project, CatalogItem } from '@shared/types';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 export interface LayerSettings {
   baseLayer: 'osm' | 'ign-ortho';
   showCadastre: boolean;
@@ -44,6 +44,7 @@ export function EditorPage() {
     queryKey: ['project', id],
     queryFn: () => api<Project>(`/api/projects/${id}`),
     enabled: !!id,
+    retry: 1
   });
   const saveMutation = useMutation({
     mutationFn: (update: Partial<Project>) => api<Project>(`/api/projects/${id}`, {
@@ -54,24 +55,28 @@ export function EditorPage() {
       queryClient.setQueryData(['project', id], updated);
       queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
-    onError: () => toast.error('Échec de la sauvegarde')
+    onError: () => toast.error('Échec de la sauvegarde automatiques.')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
-    setFeatures(newFeatures);
+    setFeatures([...newFeatures]);
   }, []);
   const handleSave = async () => {
     if (!id) return;
-    await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
-    toast.success('Projet sauvegardé');
+    try {
+      await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
+      toast.success('Projet sauvegardé avec succès.');
+    } catch (err) {
+      // Error handled by mutation
+    }
   };
   const handleFinishProject = async () => {
     if (!id) return;
     try {
       await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
-      toast.success('Projet sauvegardé - Prêt pour un nouveau ?');
+      toast.success('Design clôturé et sauvegardé.');
       navigate('/');
     } catch (err) {
-      toast.error('Erreur lors de la clôture du projet');
+      toast.error('Erreur lors de la clôture du projet.');
     }
   };
   const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
@@ -80,7 +85,7 @@ export function EditorPage() {
   };
   const handleExportCSV = () => {
     if (!features || features.length === 0) {
-      toast.warning('Canevas vide');
+      toast.warning('Le canevas est vide.');
       return;
     }
     try {
@@ -93,16 +98,16 @@ export function EditorPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast.success('Rapport exporté');
+      toast.success('Rapport de projet exporté.');
     } catch (err) {
-      toast.error('Erreur export');
+      toast.error('Erreur lors de l\'exportation.');
     }
   };
   const tools = [
     { id: 'select', icon: MousePointer2, label: 'Sélection' },
-    { id: 'draw', icon: Pencil, label: 'Dessin' },
+    { id: 'draw', icon: Pencil, label: 'Brosse Design' },
     { id: 'erase', icon: Eraser, label: 'Gomme' },
-    { id: 'layers', icon: Layers, label: 'Calques' },
+    { id: 'layers', icon: Layers, label: 'Cartographie' },
   ];
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
@@ -119,33 +124,37 @@ export function EditorPage() {
   if (isLoading) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
-        <Loader2 className="animate-spin text-forest mx-auto" size={48} />
-        <p className="font-display text-2xl text-forest">Chargement du studio...</p>
+        <Loader2 className="animate-spin text-forest mx-auto" size={60} />
+        <p className="font-display text-2xl text-forest animate-pulse">Chargement de votre studio...</p>
       </div>
     </div>
   );
   if (error || !project) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
-      <div className="text-center space-y-4">
-        <p className="font-display text-2xl text-destructive">Projet introuvable</p>
-        <Button variant="outline" onClick={() => navigate('/')}>Accueil</Button>
+      <div className="text-center space-y-4 p-8 sketch-card border-destructive/20">
+        <p className="font-display text-2xl text-destructive">Projet introuvable ou corrompu</p>
+        <p className="text-muted-foreground italic">Il semblerait que le terrain soit instable.</p>
+        <Button variant="outline" className="sketch-border" onClick={() => navigate('/')}>
+          Retour à l'accueil
+        </Button>
       </div>
     </div>
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
+      {/* Header Overlay */}
       <header className="absolute top-4 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-3">
         <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-2xl min-w-0">
           <Button
             variant="outline"
             size="icon"
             onClick={() => navigate('/')}
-            className="sketch-border bg-background shadow-md shrink-0 h-10 w-10"
+            className="sketch-border bg-background shadow-md shrink-0 h-10 w-10 hover:bg-muted"
           >
             <ChevronLeft size={20} />
           </Button>
-          <div className="bg-background sketch-border px-3 py-2 shadow-md hidden lg:flex shrink-0">
-            <h2 className="font-display text-xs text-forest truncate max-w-[120px]">
+          <div className="bg-background sketch-border px-4 py-2 shadow-md hidden sm:flex shrink-0">
+            <h2 className="font-display text-xs text-forest truncate max-w-[150px]">
               {project.name}
             </h2>
           </div>
@@ -169,35 +178,42 @@ export function EditorPage() {
         </div>
       </header>
       <div className="flex-1 flex relative">
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 z-[80] flex flex-col">
+        {/* Left Toolbar */}
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 z-[80] flex flex-col pointer-events-none">
           <TooltipProvider>
-            <div className="bg-background sketch-border p-1.5 shadow-md flex flex-col gap-1.5">
+            <div className="bg-background sketch-border p-1.5 shadow-xl flex flex-col gap-1.5 pointer-events-auto">
               {tools.map((tool) => (
                 <Tooltip key={tool.id}>
                   <TooltipTrigger asChild>
                     <Button
-                      variant={(activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || (tool.id === 'layers' && sidebarTab === 'layers') ? 'default' : 'ghost'}
+                      variant={
+                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || 
+                        (tool.id === 'layers' && sidebarTab === 'layers' && isSidebarOpen)) 
+                          ? 'default' : 'ghost'
+                      }
                       size="icon"
                       onClick={() => handleToolClick(tool.id)}
                       className={cn(
-                        "rounded-md transition-all h-10 w-10",
-                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || (tool.id === 'layers' && sidebarTab === 'layers'))
+                        "rounded-md transition-all h-11 w-11",
+                        ((activeTool === tool.id && sidebarTab === 'catalog' && tool.id !== 'layers') || 
+                        (tool.id === 'layers' && sidebarTab === 'layers' && isSidebarOpen))
                           ? "bg-forest text-white scale-110 shadow-lg"
-                          : "hover:bg-muted"
+                          : "hover:bg-muted text-muted-foreground hover:text-forest"
                       )}
                     >
-                      <tool.icon size={18} />
+                      <tool.icon size={20} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="right">
-                    <p className="text-[10px] font-bold uppercase tracking-tight">{tool.label}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest">{tool.label}</p>
                   </TooltipContent>
                 </Tooltip>
               ))}
             </div>
           </TooltipProvider>
         </div>
-        <motion.div layout className="flex-1 relative z-0">
+        {/* Map Viewport */}
+        <div className="flex-1 relative z-0">
           <MapCanvas
             activeTool={activeTool}
             onFeaturesChange={handleFeaturesChange}
@@ -206,31 +222,41 @@ export function EditorPage() {
             targetLocation={targetLocation}
             layerSettings={layerSettings}
           />
-        </motion.div>
-        <CatalogSidebar
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          activeTab={sidebarTab}
-          onTabChange={onTabChange => setSidebarTab(onTabChange)}
-          layerSettings={layerSettings}
-          onLayerSettingsChange={setLayerSettings}
-          projectCatalog={project.catalog}
-          onCatalogUpdate={handleCatalogUpdate}
-          onSelectItem={(item) => {
-            setSelectedCatalogItem(item);
-            setActiveTool('draw');
-            if (isMobile) setIsSidebarOpen(false);
-          }}
-          onClearSelection={() => setSelectedCatalogItem(null)}
-          selectedItem={selectedCatalogItem}
-        />
+        </div>
+        {/* Sidebar Panel */}
+        <AnimatePresence>
+          {isSidebarOpen && (
+            <CatalogSidebar
+              isOpen={isSidebarOpen}
+              onClose={() => setIsSidebarOpen(false)}
+              activeTab={sidebarTab}
+              onTabChange={setSidebarTab}
+              layerSettings={layerSettings}
+              onLayerSettingsChange={setLayerSettings}
+              projectCatalog={project.catalog}
+              onCatalogUpdate={handleCatalogUpdate}
+              onSelectItem={(item) => {
+                setSelectedCatalogItem(item);
+                setActiveTool('draw');
+                if (isMobile) setIsSidebarOpen(false);
+              }}
+              onClearSelection={() => setSelectedCatalogItem(null)}
+              selectedItem={selectedCatalogItem}
+            />
+          )}
+        </AnimatePresence>
       </div>
+      {/* Footer Actions */}
       <div className="absolute bottom-6 left-4 right-4 z-[90] flex justify-center items-center pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-3">
+        <motion.div 
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="pointer-events-auto flex items-center gap-3 bg-background/50 backdrop-blur-sm p-2 rounded-2xl border border-foreground/5 shadow-2xl"
+        >
           <Button
             variant="outline"
             onClick={handleExportCSV}
-            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-lg px-4 h-12 hidden sm:flex"
+            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-lg h-12 hidden sm:flex px-4"
           >
             <FileText size={18} />
             <span className="font-display">Rapport</span>
@@ -239,23 +265,27 @@ export function EditorPage() {
             variant="default"
             onClick={handleFinishProject}
             disabled={saveMutation.isPending}
-            className="sketch-border bg-earth hover:bg-earth-dark text-white gap-2 shadow-lg px-6 h-12 text-lg font-display"
+            className="sketch-border bg-earth hover:bg-earth-dark text-white gap-2 shadow-lg px-6 h-12 text-lg font-display transition-all hover:scale-105 active:scale-95"
           >
             <div className="flex -space-x-1 items-center">
               <ChevronLeft size={16} />
               <Home size={18} />
             </div>
-            <span>Fin Projet</span>
+            <span>Clôturer</span>
           </Button>
           <Button
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-lg px-8 h-12 text-lg font-display"
+            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-lg px-8 h-12 text-lg font-display transition-all hover:scale-105 active:scale-95 min-w-[160px]"
           >
-            {saveMutation.isPending ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
+            {saveMutation.isPending ? (
+              <Loader2 className="animate-spin" size={20} />
+            ) : (
+              <Save size={20} />
+            )}
             <span>{saveMutation.isPending ? 'Sauvegarde...' : 'Sauvegarder'}</span>
           </Button>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

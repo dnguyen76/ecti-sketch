@@ -6,7 +6,7 @@ import type { CatalogItem, CatalogCategory } from '@shared/types';
 export function generateProjectCSV(features: Feature[]): string {
   const headers = [
     'ID', 'Nom', 'Catégorie', 'Prix (€)', 'Icône',
-    'Type Géo', 'Longitude', 'Latitude', 'Surface (m2)', 'Metadata'
+    'Type Géo', 'Longitude (WGS84)', 'Latitude (WGS84)', 'Surface (m2)', 'Metadata'
   ];
   const rows = features.map(f => {
     const props = f.getProperties();
@@ -26,8 +26,10 @@ export function generateProjectCSV(features: Feature[]): string {
       name: props.name,
       price: props.price,
       tags: props.tags,
-      description: props.description
+      description: props.description,
+      export_date: new Date().toISOString()
     };
+    // Sanitize values and wrap JSON to prevent CSV breakages
     return [
       props.id || 'N/A',
       props.name || 'Sans nom',
@@ -35,15 +37,15 @@ export function generateProjectCSV(features: Feature[]): string {
       props.price || 0,
       props.icon || '',
       type,
-      lonLat[0].toFixed(6),
-      lonLat[1].toFixed(6),
+      lonLat[0].toFixed(8),
+      lonLat[1].toFixed(8),
       area.toFixed(2),
-      JSON.stringify(businessData)
+      JSON.stringify(businessData).replace(/"/g, '""')
     ];
   });
   const csvContent = [
     headers.join(','),
-    ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    ...rows.map(row => row.map(cell => `"${String(cell)}"`).join(','))
   ].join('\n');
   return csvContent;
 }
@@ -52,9 +54,9 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
   const workbook = XLSX.read(data);
   const items: CatalogItem[] = [];
   const categoryMap: Record<string, CatalogCategory> = {
-    'Plants': 'plant', 
-    'Hardscape': 'hardscape', 
-    'Water': 'water', 
+    'Plants': 'plant',
+    'Hardscape': 'hardscape',
+    'Water': 'water',
     'Structures': 'structure'
   };
   workbook.SheetNames.forEach(sheetName => {
@@ -75,7 +77,7 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
       });
     });
   });
-  if (items.length === 0) throw new Error('Aucun élément valide trouvé.');
+  if (items.length === 0) throw new Error('Aucun élément de catalogue valide trouvé dans le fichier.');
   return items;
 }
 export function generateSampleCatalogExcel(): Blob {
