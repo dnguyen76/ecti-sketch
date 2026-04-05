@@ -1,41 +1,25 @@
-/**
- * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
- */
 import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage } from "@shared/types";
-import { MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
-
-// USER ENTITY: one DO instance per user
-export class UserEntity extends IndexedEntity<User> {
-  static readonly entityName = "user";
-  static readonly indexName = "users";
-  static readonly initialState: User = { id: "", name: "" };
-  static seedData = MOCK_USERS;
-}
-
-// CHAT BOARD ENTITY: one DO instance per chat board, stores its own messages
-export type ChatBoardState = Chat & { messages: ChatMessage[] };
-
-const SEED_CHAT_BOARDS: ChatBoardState[] = MOCK_CHATS.map(c => ({
-  ...c,
-  messages: MOCK_CHAT_MESSAGES.filter(m => m.chatId === c.id),
-}));
-
-export class ChatBoardEntity extends IndexedEntity<ChatBoardState> {
-  static readonly entityName = "chat";
-  static readonly indexName = "chats";
-  static readonly initialState: ChatBoardState = { id: "", title: "", messages: [] };
-  static seedData = SEED_CHAT_BOARDS;
-
-  async listMessages(): Promise<ChatMessage[]> {
-    const { messages } = await this.getState();
-    return messages;
-  }
-
-  async sendMessage(userId: string, text: string): Promise<ChatMessage> {
-    const msg: ChatMessage = { id: crypto.randomUUID(), chatId: this.id, userId, text, ts: Date.now() };
-    await this.mutate(s => ({ ...s, messages: [...s.messages, msg] }));
-    return msg;
+import type { Project } from "@shared/types";
+import { MOCK_PROJECTS } from "@shared/mock-data";
+/**
+ * ProjectEntity: Stores landscape design projects including their GeoJSON data.
+ */
+export class ProjectEntity extends IndexedEntity<Project> {
+  static readonly entityName = "project";
+  static readonly indexName = "projects";
+  static readonly initialState: Project = { 
+    id: "", 
+    name: "New Design", 
+    date: new Date().toISOString().split('T')[0],
+    thumbnail: "https://images.unsplash.com/photo-1558905619-1725426374c2?q=80&w=400&h=300&auto=format&fit=crop",
+    designData: { type: "FeatureCollection", features: [] }
+  };
+  // Seed with mock data if the index is empty
+  static seedData = MOCK_PROJECTS.map(p => ({
+    ...p,
+    designData: { type: "FeatureCollection", features: [] }
+  }));
+  async updateDesign(designData: any): Promise<Project> {
+    return await this.mutate(s => ({ ...s, designData }));
   }
 }
-
