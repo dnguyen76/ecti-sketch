@@ -3,14 +3,10 @@ import { getCenter } from 'ol/extent';
 import { Feature } from 'ol';
 import { getArea, toLonLat } from '../utils';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
-/**
- * Generates a professional CSV report for the landscape project.
- * Corrects projection from Web Mercator (EPSG:3857) to Lon/Lat (EPSG:4326).
- */
 export function generateProjectCSV(features: Feature[]): string {
   const headers = [
-    'ID', 'Name', 'Category', 'Price (€)', 'Icon', 'Tags',
-    'Geometry Type', 'Centroid Lon', 'Centroid Lat', 'Area (m2)', 'Properties'
+    'ID', 'Nom', 'Catégorie', 'Prix (€)', 'Icône', 
+    'Type Géo', 'Longitude', 'Latitude', 'Surface (m2)', 'Metadata'
   ];
   const rows = features.map(f => {
     const props = f.getProperties();
@@ -26,18 +22,24 @@ export function generateProjectCSV(features: Feature[]): string {
       const centroid = extentBox ? getCenter(extentBox) : [0, 0];
       lonLat = toLonLat(centroid);
     }
+    // Clean up props for export
+    const businessData = {
+      name: props.name,
+      price: props.price,
+      tags: props.tags,
+      description: props.description
+    };
     return [
       props.id || 'N/A',
-      props.name || 'Unnamed',
+      props.name || 'Sans nom',
       props.category || 'N/A',
       props.price || 0,
       props.icon || '',
-      (props.tags || []).join('; '),
       type,
       lonLat[0].toFixed(6),
       lonLat[1].toFixed(6),
       area.toFixed(2),
-      JSON.stringify(Object.fromEntries(Object.entries(props).filter(([k]) => k !== 'geometry')))
+      JSON.stringify(businessData)
     ];
   });
   const csvContent = [
@@ -46,18 +48,12 @@ export function generateProjectCSV(features: Feature[]): string {
   ].join('\n');
   return csvContent;
 }
-/**
- * Parses a multi-sheet Excel file into a CatalogItem array.
- */
 export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
   const data = await file.arrayBuffer();
   const workbook = XLSX.read(data);
   const items: CatalogItem[] = [];
   const categoryMap: Record<string, CatalogCategory> = {
-    'Plants': 'plant',
-    'Hardscape': 'hardscape',
-    'Water': 'water',
-    'Structures': 'structure'
+    'Plants': 'plant', 'Hardscape': 'hardscape', 'Water': 'water', 'Structures': 'structure'
   };
   workbook.SheetNames.forEach(sheetName => {
     const category = categoryMap[sheetName];
@@ -69,7 +65,7 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
       items.push({
         id: String(row.id),
         name: String(row.name),
-        category: category,
+        category,
         price: Number(row.price) || 0,
         description: String(row.description || ''),
         icon: String(row.icon || '📍'),
@@ -77,113 +73,82 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
       });
     });
   });
-  if (items.length === 0) throw new Error('No valid items found in Excel.');
+  if (items.length === 0) throw new Error('Aucun élément valide trouvé.');
   return items;
 }
-/**
- * Generates a sample catalog with 60+ realistic professional landscape items.
- */
 export function generateSampleCatalogExcel(): Blob {
   const sampleData: Record<string, any[]> = {
     'Plants': [
-      { id: 'p1', name: 'Chêne pédonculé', price: 150, icon: '🌳', description: 'Arbre majestueux (Quercus robur).', tags: 'Arbre, Ombrage, Natif' },
-      { id: 'p2', name: 'Lavande de Provence', price: 12, icon: '🌿', description: 'Lavandula angustifolia parfumée.', tags: 'Arbuste, Soleil, Mellifère' },
-      { id: 'p3', name: 'Cerisier du Japon', price: 85, icon: '🌸', description: 'Prunus serrulata Kanzan.', tags: 'Arbre, Fleurs, Ornement' },
-      { id: 'p4', name: 'Buis boule', price: 45, icon: '🟢', description: 'Buxus sempervirens taillé.', tags: 'Persistant, Taille, Bordure' },
-      { id: 'p5', name: 'Graminée Stipa', price: 15, icon: '🌾', description: 'Stipa tenuissima (Cheveux d\'ange).', tags: 'Graminée, Moderne, Sec' },
-      { id: 'p6', name: 'Hêtre commun', price: 35, icon: '🌳', description: 'Fagus sylvatica pour haies.', tags: 'Arbre, Haie, Natif' },
-      { id: 'p7', name: 'Olivier centenaire', price: 450, icon: '🫒', description: 'Olea europaea de collection.', tags: 'Arbre, Méditerranéen, Prestige' },
-      { id: 'p8', name: 'Hortensia bleu', price: 28, icon: '🌸', description: 'Hydrangea macrophylla.', tags: 'Fleurs, Ombre, Terre Acide' },
-      { id: 'p9', name: 'Érable du Japon', price: 95, icon: '🍁', description: 'Acer palmatum Atropurpureum.', tags: 'Petit Arbre, Couleur, Zen' },
-      { id: 'p10', name: 'Bambou sacré', price: 35, icon: '🎋', description: 'Nandina domestica.', tags: 'Arbuste, Japonais, Persistant' },
-      { id: 'p11', name: 'Glycine de Chine', price: 55, icon: '🍇', description: 'Wisteria sinensis grimpante.', tags: 'Grimpante, Parfum, Printemps' },
-      { id: 'p12', name: 'Rosier ancien', price: 32, icon: '🌹', description: 'Rosa gallica très odorant.', tags: 'Fleur, Classique, Romantique' },
-      { id: 'p13', name: 'Cyprès de Provence', price: 40, icon: '🌲', description: 'Cupressus sempervirens Totem.', tags: 'Conifère, Vertical, Méditerranéen' },
-      { id: 'p14', name: 'Magnolia grandiflora', price: 110, icon: '🌼', description: 'Magnolia d\'été persistant.', tags: 'Arbre, Fleurs, Blanc' },
-      { id: 'p15', name: 'Thym serpolet', price: 8, icon: '🌱', description: 'Thymus praecox rampant.', tags: 'Vivace, Rocaille, Aromatique' },
-      { id: 'p16', name: 'Miscanthus Sinensis', price: 22, icon: '🌾', description: 'Eulalie Gracillimus.', tags: 'Graminée, Brise-vue, Hiver' },
-      { id: 'p17', name: 'Charme commun', price: 25, icon: '🌳', description: 'Carpinus betulus pour charmilles.', tags: 'Arbre, Haie, Architecture' },
-      { id: 'p18', name: 'Sauge officinale', price: 10, icon: '🌿', description: 'Salvia officinalis.', tags: 'Aromatique, Soleil, Gris' },
-      { id: 'p19', name: 'Cornouiller sanguin', price: 18, icon: '🪵', description: 'Cornus sanguinea bois rouge.', tags: 'Arbuste, Couleur, Hiver' },
-      { id: 'p20', name: 'Vigne vierge', price: 24, icon: '🍂', description: 'Parthenocissus tricuspidata.', tags: 'Grimpante, Mur, Automne' },
-      { id: 'p21', name: 'Laurier du Portugal', price: 45, icon: '🍃', description: 'Prunus lusitanica persistant.', tags: 'Arbuste, Haie, Sombre' },
-      { id: 'p22', name: 'Hêtre pourpre', price: 120, icon: '🌳', description: 'Fagus sylvatica Purpurea.', tags: 'Arbre, Couleur, Majestueux' },
-      { id: 'p23', name: 'Gaura blanc', price: 12, icon: '🦋', description: 'Gaura lindheimeri.', tags: 'Vivace, Léger, Été' },
-      { id: 'p24', name: 'Ciste de Montpellier', price: 14, icon: '💠', description: 'Cistus monspeliensis.', tags: 'Arbuste, Méditerranéen, Sec' },
-      { id: 'p25', name: 'Liquidambar', price: 135, icon: '🍁', description: 'Copalme d\'Amérique.', tags: 'Arbre, Automne, Couleurs' }
+      { id: 'p1', name: 'Chêne pédonculé', price: 150, icon: '🌳', description: 'Quercus robur.', tags: 'Arbre, Natif' },
+      { id: 'p2', name: 'Lavande de Provence', price: 12, icon: '🌿', description: 'Lavandula parfumée.', tags: 'Soleil' },
+      { id: 'p3', name: 'Cerisier du Japon', price: 85, icon: '🌸', description: 'Prunus serrulata.', tags: 'Fleurs' },
+      { id: 'p4', name: 'Buis boule', price: 45, icon: '🟢', description: 'Taille architecturale.', tags: 'Topiaire' },
+      { id: 'p5', name: 'Graminée Stipa', price: 15, icon: '🌾', description: 'Cheveux d\'ange.', tags: 'Moderne' },
+      { id: 'p6', name: 'Hêtre commun', price: 35, icon: '🌳', description: 'Haie bocagère.', tags: 'Structure' },
+      { id: 'p7', name: 'Olivier centenaire', price: 450, icon: '🫒', description: 'Sujet isolé.', tags: 'Prestige' },
+      { id: 'p8', name: 'Hortensia bleu', price: 28, icon: '🌸', description: 'Hydrangea.', tags: 'Ombre' },
+      { id: 'p9', name: 'Érable du Japon', price: 95, icon: '🍁', description: 'Feuillage rouge.', tags: 'Zen' },
+      { id: 'p10', name: 'Bambou sacré', price: 35, icon: '🎋', description: 'Nandina.', tags: 'Persistant' },
+      { id: 'p11', name: 'Photinia Red Robin', price: 32, icon: '🍃', description: 'Haie persistante.', tags: 'Couleur' },
+      { id: 'p12', name: 'Bambou Fargesia', price: 48, icon: '🎋', description: 'Non traçant.', tags: 'Brise-vue' },
+      { id: 'p13', name: 'Rosier grimpant', price: 38, icon: '🌹', description: 'Rosa hybrida.', tags: 'Fleurs' },
+      { id: 'p14', name: 'Cyprès de Leyland', price: 25, icon: '🌲', description: 'Croissance rapide.', tags: 'Haie' },
+      { id: 'p15', name: 'Fusain du Japon', price: 20, icon: '🌳', description: 'Euonymus.', tags: 'Bordure' },
+      { id: 'p16', name: 'Houx commun', price: 30, icon: '🔴', description: 'Ilex aquifolium.', tags: 'Hiver' },
+      { id: 'p17', name: 'Sapin de Nordmann', price: 65, icon: '🎄', description: 'Abies nordmanniana.', tags: 'Conifère' },
+      { id: 'p18', name: 'Lilas commun', price: 28, icon: '🍇', description: 'Syringa.', tags: 'Printemps' },
+      { id: 'p19', name: 'Magnolia stellata', price: 75, icon: '🌼', description: 'Étoilé blanc.', tags: 'Lent' },
+      { id: 'p20', name: 'Thuya Emeraude', price: 22, icon: '🌲', description: 'Colonne étroite.', tags: 'Vertical' },
+      { id: 'p21', name: 'Abélia à grandes fleurs', price: 18, icon: '🌸', description: 'Longue floraison.', tags: 'Arbuste' },
+      { id: 'p22', name: 'Céanothe rampant', price: 16, icon: '🔵', description: 'Bleu intense.', tags: 'Couvre-sol' },
+      { id: 'p23', name: 'Cotoneaster', price: 14, icon: '🍒', description: 'Baies décoratives.', tags: 'Robuste' },
+      { id: 'p24', name: 'Forcythia', price: 19, icon: '🟡', description: 'Éclat jaune.', tags: 'Printemps' },
+      { id: 'p25', name: 'Millepertuis', price: 12, icon: '🌼', description: 'Hypericum.', tags: 'Facile' },
+      { id: 'p26', name: 'Perovskia', price: 14, icon: '🟣', description: 'Sauge d\'Afghanistan.', tags: 'Sec' },
+      { id: 'p27', name: 'Weigelia', price: 22, icon: '🌸', description: 'Feuillage pourpre.', tags: 'Fleurs' },
+      { id: 'p28', name: 'Viorne obier', price: 24, icon: '⚪', description: 'Boule de neige.', tags: 'Champêtre' },
+      { id: 'p29', name: 'Seringat', price: 26, icon: '✨', description: 'Philadelphus parfumé.', tags: 'Blanc' },
+      { id: 'p30', name: 'Cornouiller blanc', price: 20, icon: '🪵', description: 'Bois coloré.', tags: 'Hiver' }
     ],
     'Hardscape': [
-      { id: 'h1', name: 'Travertin Beige', price: 55, icon: '🧱', description: 'Dalles Opus Incertum.', tags: 'Terrasse, Pierre, Naturel' },
-      { id: 'h2', name: 'Pas japonais ardoise', price: 18, icon: '⚫', description: 'Schiste clivé.', tags: 'Allée, Ardoise, Japonais' },
-      { id: 'h3', name: 'Gravier blanc Carrare', price: 14, icon: '⚪', description: 'Calcaire concassé blanc pur.', tags: 'Minéral, Allée, Moderne' },
-      { id: 'h4', name: 'Bordure Acier Corten', price: 22, icon: '➖', description: 'Séparation souple auto-patinable.', tags: 'Bordure, Métal, Design' },
-      { id: 'h5', name: 'Pavé Granit Gris', price: 45, icon: '🔲', description: 'Format 10x10x10.', tags: 'Route, Pierre, Tradition' },
-      { id: 'h6', name: 'Lame bois composite', price: 38, icon: '🪵', description: 'Decking haute densité.', tags: 'Terrasse, Durable, Entretien' },
-      { id: 'h7', name: 'Galets de rivière', price: 12, icon: '🔘', description: 'Mélange arrondi 40/60.', tags: 'Minéral, Finition, Bassin' },
-      { id: 'h8', name: 'Sable stabilisé', price: 8, icon: '⏳', description: 'Mélange sable/chaux/liant.', tags: 'Allée, Sport, Pétanque' },
-      { id: 'h9', name: 'Dalle grès cérame', price: 48, icon: '🔳', description: 'Antidérapant R11.', tags: 'Terrasse, Moderne, Durable' },
-      { id: 'h10', name: 'Paillage copeaux bois', price: 10, icon: '🍂', description: 'Mulch de pin maritime.', tags: 'Organique, Sol, Protection' },
-      { id: 'h11', name: 'Bordure béton P1', price: 15, icon: '📏', description: 'Bordure droite grise.', tags: 'Bordure, Béton, Technique' },
-      { id: 'h12', name: 'Gazon synthétique HD', price: 42, icon: '🟩', description: 'Fibre 40mm réaliste.', tags: 'Sol, Moderne, Vert' },
-      { id: 'h13', name: 'Piquet schiste', price: 25, icon: '🗿', description: 'Monolithe décoratif.', tags: 'Vertical, Minéral, Zen' },
-      { id: 'h14', name: 'Nid d\'abeille gravier', price: 18, icon: '🕸️', description: 'Stabilisateur de graviers.', tags: 'Technique, Allée, Drainant' },
-      { id: 'h15', name: 'Pas japonais grès', price: 20, icon: '🟤', description: 'Pierre des Indes ronde.', tags: 'Allée, Pierre, Naturel' }
+      { id: 'h1', name: 'Travertin Beige', price: 55, icon: '🧱', description: 'Naturel noble.', tags: 'Terrasse' },
+      { id: 'h2', name: 'Pas japonais ardoise', price: 18, icon: '⚫', description: 'Schiste clivé.', tags: 'Allée' },
+      { id: 'h3', name: 'Gravier blanc', price: 14, icon: '⚪', description: 'Concassé pur.', tags: 'Minéral' },
+      { id: 'h4', name: 'Bordure Corten', price: 22, icon: '➖', description: 'Acier patinable.', tags: 'Bordure' },
+      { id: 'h5', name: 'Pavé Granit Gris', price: 45, icon: '🔲', description: 'Traditionnel.', tags: 'Route' },
+      { id: 'h6', name: 'Bordure pavé granit', price: 28, icon: '⬜', description: 'Granit brut.', tags: 'Finition' },
+      { id: 'h7', name: 'Lame composite', price: 42, icon: '🪵', description: 'Sans entretien.', tags: 'Deck' },
+      { id: 'h8', name: 'Piquet schiste', price: 35, icon: '🗿', description: 'Monolithe.', tags: 'Vertical' },
+      { id: 'h9', name: 'Galets de rivière', price: 12, icon: '🔘', description: 'Arrondis.', tags: 'Bassin' },
+      { id: 'h10', name: 'Paillage bois', price: 8, icon: '🍂', description: 'Copeaux bruns.', tags: 'Sol' },
+      { id: 'h11', name: 'Dalle grès cérame', price: 52, icon: '🔳', description: '20mm épaisseur.', tags: 'Moderne' },
+      { id: 'h12', name: 'Nid d\'abeille', price: 16, icon: '🕸️', description: 'Stabilisateur.', tags: 'Allée' },
+      { id: 'h13', name: 'Gazon synthétique', price: 38, icon: '🟩', description: 'Réalisme HD.', tags: 'Vert' },
+      { id: 'h14', name: 'Bordure bois', price: 15, icon: '🪵', description: 'Rondins autoclave.', tags: 'Naturel' },
+      { id: 'h15', name: 'Sable stabilisé', price: 10, icon: '⏳', description: 'Pétanque.', tags: 'Sport' }
     ],
     'Water': [
-      { id: 'w1', name: 'Bassin carpe koï', price: 850, icon: '🐟', description: 'Système complet avec filtre UV.', tags: 'Eau, Vivant, Bassin' },
-      { id: 'w2', name: 'Fontaine murale fonte', price: 195, icon: '⛲', description: 'Style Renaissance.', tags: 'Eau, Décor, Classique' },
-      { id: 'w3', name: 'Pompe solaire jet', price: 45, icon: '☀️', description: 'Kit jet d\'eau autonome.', tags: 'Accessoire, Solaire, Eau' },
-      { id: 'w4', name: 'Cascade en rocaille', price: 650, icon: '🌊', description: 'Ensemble de pierres percées.', tags: 'Eau, Naturel, Mouvement' },
-      { id: 'w5', name: 'Nénuphar blanc', price: 25, icon: '🪷', description: 'Nymphaea alba.', tags: 'Plante, Aquatique, Fleurs' },
-      { id: 'w6', name: 'Bassin préformé 500L', price: 280, icon: '💧', description: 'Polyéthylène haute résistance.', tags: 'Bassin, PVC, Technique' },
-      { id: 'w7', name: 'Spot immergé LED', price: 35, icon: '💡', description: 'Eclairage RGB submersible.', tags: 'Lumière, Étanche, Ambiance' },
-      { id: 'w8', name: 'Skimmer de surface', price: 95, icon: '🧹', description: 'Nettoyage automatique.', tags: 'Entretien, Bassin, Eau' },
-      { id: 'w9', name: 'Ponton bois', price: 320, icon: '🪜', description: 'Sapin traité autoclave.', tags: 'Structure, Bois, Accès' },
-      { id: 'w10', name: 'Roseau filtrant', price: 15, icon: '🎋', description: 'Phragmites australis.', tags: 'Plante, Écologie, Filtre' },
-      { id: 'w11', name: 'Goulotte inox cascade', price: 145, icon: '🚿', description: 'Lame d\'eau design.', tags: 'Eau, Moderne, Inox' }
+      { id: 'w1', name: 'Bassin carpe koï', price: 850, icon: '🐟', description: 'Écosystème complet.', tags: 'Bassin' },
+      { id: 'w2', name: 'Fontaine fonte', price: 195, icon: '⛲', description: 'Style ancien.', tags: 'Eau' },
+      { id: 'w3', name: 'Pompe solaire', price: 45, icon: '☀️', description: 'Jet autonome.', tags: 'Solaire' },
+      { id: 'w4', name: 'Cascade inox', price: 320, icon: '🚿', description: 'Lame d\'eau.', tags: 'Moderne' },
+      { id: 'w5', name: 'Nénuphar blanc', price: 25, icon: '🪷', description: 'Plante flottante.', tags: 'Fleur' }
     ],
     'Structures': [
-      { id: 's1', name: 'Pergola bioclimatique', price: 2450, icon: '🛖', description: 'Lames orientables motorisées.', tags: 'Abri, Moderne, Luxe' },
-      { id: 's2', name: 'Abri de jardin bois', price: 1800, icon: '🏠', description: 'Madriers 28mm épicéa.', tags: 'Rangement, Bois, Cabanon' },
-      { id: 's3', name: 'Banc fonte et chêne', price: 320, icon: '💺', description: 'Style parc parisien.', tags: 'Assise, Confort, Classique' },
-      { id: 's4', name: 'Balisage solaire LED', price: 15, icon: '🕯️', description: 'Borne aluminium brossé.', tags: 'Lumière, Solaire, Allée' },
-      { id: 's5', name: 'Tonnelle fer forgé', price: 480, icon: '🎠', description: 'Structure romantique.', tags: 'Support, Décor, Jardin' },
-      { id: 's6', name: 'Brasero design alu', price: 250, icon: '🔥', description: 'Foyer extérieur moderne.', tags: 'Chauffage, Convivialité' },
-      { id: 's7', name: 'Voile d\'ombrage', price: 120, icon: '⛵', description: 'Tissu HDPE déperlant.', tags: 'Ombre, Tissu, Design' },
-      { id: 's8', name: 'Carré potager bois', price: 75, icon: '🪴', description: 'Potager surélevé mélèze.', tags: 'Culture, Bois, Urbain' },
-      { id: 's9', name: 'Nichoir à oiseaux', price: 28, icon: '🏠', description: 'Abri biodiversité.', tags: 'Faune, Nature, Bois' },
-      { id: 's10', name: 'Éclairage projecteur', price: 65, icon: '🔦', description: 'Projecteur piquet COB.', tags: 'Lumière, Sécurité, Accent' },
-      { id: 's11', name: 'Arche à rosiers', price: 85, icon: '⛩️', description: 'Acier époxy noir.', tags: 'Support, Vertical, Fleurs' }
+      { id: 's1', name: 'Pergola bioclimatique', price: 2450, icon: '🛖', description: 'Aluminium.', tags: 'Luxe' },
+      { id: 's2', name: 'Abri de jardin', price: 1800, icon: '🏠', description: 'Bois 28mm.', tags: 'Abri' },
+      { id: 's3', name: 'Banc fonte/chêne', price: 320, icon: '💺', description: 'Style Paris.', tags: 'Mobilier' },
+      { id: 's4', name: 'Balisage solaire', price: 15, icon: '🕯️', description: 'LED inox.', tags: 'Lumière' },
+      { id: 's5', name: 'Arche à rosiers', price: 85, icon: '⛩️', description: 'Métal noir.', tags: 'Support' },
+      { id: 's6', name: 'Brasero design', price: 280, icon: '🔥', description: 'Foyer extérieur.', tags: 'Feu' },
+      { id: 's7', name: 'Voile d\'ombrage', price: 110, icon: '⛵', description: 'Tissu tendu.', tags: 'Ombre' },
+      { id: 's8', name: 'Carré potager', price: 65, icon: '🪴', description: 'Mélèze naturel.', tags: 'Potager' },
+      { id: 's9', name: 'Éclairage piquet', price: 42, icon: '🔦', description: 'Spot orientable.', tags: 'Accent' },
+      { id: 's10', name: 'Nichoir bois', price: 24, icon: '🐦', description: 'Biodiversité.', tags: 'Faune' }
     ]
   };
   const workbook = XLSX.utils.book_new();
   Object.entries(sampleData).forEach(([name, data]) => {
-    const sheet = XLSX.utils.json_to_sheet(data);
-    XLSX.utils.book_append_sheet(workbook, sheet, name);
-  });
-  const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-  return new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-}
-/**
- * Generates a multi-sheet Excel file from a catalog.
- */
-export function generateCatalogExcel(catalog: CatalogItem[]): Blob {
-  const workbook = XLSX.utils.book_new();
-  const groups: Record<string, CatalogItem[]> = {
-    'Plants': catalog.filter(i => i.category === 'plant'),
-    'Hardscape': catalog.filter(i => i.category === 'hardscape'),
-    'Water': catalog.filter(i => i.category === 'water'),
-    'Structures': catalog.filter(i => i.category === 'structure')
-  };
-  Object.entries(groups).forEach(([name, items]) => {
-    const data = items.map(i => ({
-      id: i.id,
-      name: i.name,
-      price: i.price,
-      description: i.description,
-      icon: i.icon,
-      tags: i.tags.join(', ')
-    }));
     const sheet = XLSX.utils.json_to_sheet(data);
     XLSX.utils.book_append_sheet(workbook, sheet, name);
   });

@@ -29,16 +29,17 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const baseLayerRef = useRef<TileLayer<any> | null>(null);
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const initialLoaded = useRef(false);
   useEffect(() => {
-    if (initialData && vectorSource.current) {
+    if (initialData && vectorSource.current && !initialLoaded.current) {
       const features = deserializeFeatures(initialData);
       vectorSource.current.clear();
       vectorSource.current.addFeatures(features);
+      initialLoaded.current = true;
     }
   }, [initialData]);
   useEffect(() => {
     if (!mapInstance.current) return;
-    const map = mapInstance.current;
     if (baseLayerRef.current) {
       const source = layerSettings.baseLayer === 'ign-ortho'
         ? getLayerSource('ign-ortho')
@@ -48,8 +49,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     if (cadastreLayerRef.current) {
       cadastreLayerRef.current.setVisible(layerSettings.showCadastre);
       cadastreLayerRef.current.setOpacity(layerSettings.cadastreOpacity);
-      
-      // Lazily initialize source only when needed
       if (layerSettings.showCadastre && !cadastreLayerRef.current.getSource()) {
         cadastreLayerRef.current.setSource(getLayerSource('cadastre') as any);
       }
@@ -80,11 +79,10 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     map.getInteractions().getArray()
       .filter(i => i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap)
       .forEach(i => map.removeInteraction(i));
+    const snap = new Snap({ source: vectorSource.current });
     if (activeTool === 'draw') {
       const type = activeCatalogItem ? getGeometryTypeForItem(activeCatalogItem.category) : 'Polygon';
       const draw = new Draw({ source: vectorSource.current, type: type as any });
-      const snap = new Snap({ source: vectorSource.current });
-      
       const drawEndHandler = (event: any) => {
         if (activeCatalogItem) {
           event.feature.setProperties({
@@ -97,11 +95,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         }
         setTimeout(() => onFeaturesChange?.(vectorSource.current.getFeatures()), 100);
       };
-      
       map.addInteraction(draw);
       map.addInteraction(snap);
       draw.on('drawend', drawEndHandler);
-
       return () => {
         draw.un('drawend', drawEndHandler);
         map.removeInteraction(draw);
@@ -110,15 +106,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     } else if (activeTool === 'select') {
       const select = new Select();
       const modify = new Modify({ features: select.getFeatures() });
-      const snap = new Snap({ source: vectorSource.current });
-      
       const modifyEndHandler = () => onFeaturesChange?.(vectorSource.current.getFeatures());
-      
       map.addInteraction(select);
       map.addInteraction(modify);
       map.addInteraction(snap);
       modify.on('modifyend', modifyEndHandler);
-
       return () => {
         modify.un('modifyend', modifyEndHandler);
         map.removeInteraction(select);
@@ -164,7 +156,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
           offsetY: isPoint ? -25 : -15,
           overflow: true
         });
-        if (geometry?.getType() === 'Point') {
+        if (isPoint) {
           return new Style({
             text: textStyle,
             image: new CircleStyle({
@@ -175,21 +167,14 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
           });
         }
         return new Style({
-          stroke: new Stroke({ 
-            color, 
-            width: 3, 
-            lineDash: [4, 8, 2, 8] 
-          }),
+          stroke: new Stroke({ color, width: 3, lineDash: [4, 8, 2, 8] }),
           fill: new Fill({ color: color + '33' }),
           text: textStyle
         });
       }
     });
     baseLayerRef.current = new TileLayer({ source: new OSM() });
-    cadastreLayerRef.current = new TileLayer({
-      visible: false,
-      opacity: 0.5
-    });
+    cadastreLayerRef.current = new TileLayer({ visible: false, opacity: 0.5 });
     const map = new Map({
       target: mapElement.current,
       layers: [baseLayerRef.current, cadastreLayerRef.current, vectorLayer, new VectorLayer({ source: pinSource.current })],
@@ -197,23 +182,16 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       controls: defaultControls({ zoom: false, rotate: false }),
     });
     mapInstance.current = map;
-    
-    // Force initial render and setup resize observer
     map.updateSize();
-    
     if (mapElement.current) {
       resizeObserverRef.current = new ResizeObserver(() => {
-        map.updateSize();
+        if (mapInstance.current) mapInstance.current.updateSize();
       });
       resizeObserverRef.current.observe(mapElement.current);
     }
-    
     return () => {
-      if (resizeObserverRef.current) {
-        resizeObserverRef.current.disconnect();
-        resizeObserverRef.current = null;
-      }
-      map.setTarget(undefined);
+      if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
+      if (mapInstance.current) mapInstance.current.setTarget(undefined);
     };
   }, []);
   return (

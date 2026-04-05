@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, FileSpreadsheet } from 'lucide-react';
+import { Search, Check, Map as MapIcon, Layers, Trash2, ChevronRight, Upload, FileSpreadsheet, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
@@ -56,9 +56,9 @@ export function CatalogSidebar({
     try {
       const items = await parseCatalogExcel(file);
       onCatalogUpdate?.(items);
-      toast.success(`Succès! ${items.length} éléments importés dans le catalogue.`);
+      toast.success(`${items.length} éléments importés.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Échec de la lecture du fichier Excel');
+      toast.error(err instanceof Error ? err.message : 'Erreur import');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -74,9 +74,9 @@ export function CatalogSidebar({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success("Modèle téléchargé ! Prêt pour l'importation.");
+      toast.success("Modèle téléchargé !");
     } catch (err) {
-      toast.error("Impossible de générer le catalogue d'exemple.");
+      toast.error("Erreur téléchargement modèle.");
     }
   };
   if (!isOpen) return null;
@@ -85,30 +85,33 @@ export function CatalogSidebar({
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
-      className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-6 gap-6 shadow-2xl lg:relative lg:translate-x-0"
+      transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+      className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-5 gap-5 shadow-2xl lg:relative lg:translate-x-0"
     >
-      <div className="flex items-center justify-between lg:hidden mb-2">
-        <h3 className="font-display text-forest text-lg">Outils & Catalogue</h3>
-        <Button variant="ghost" size="icon" onClick={onClose}><ChevronRight /></Button>
+      <div className="flex items-center justify-between lg:hidden">
+        <h3 className="font-display text-forest text-lg">Menu</h3>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close sidebar">
+          <X className="h-5 w-5" />
+        </Button>
       </div>
       <Tabs value={activeTab} onValueChange={(v) => onTabChange(v as any)} className="w-full">
-        <TabsList className="grid grid-cols-2 bg-muted/50 p-1 sketch-border h-11">
-          <TabsTrigger value="catalog" className="data-[state=active]:bg-forest data-[state=active]:text-white font-display text-sm">
+        <TabsList className="grid grid-cols-2 bg-muted/30 p-1 sketch-border h-10">
+          <TabsTrigger value="catalog" className="data-[state=active]:bg-forest data-[state=active]:text-white font-display text-xs">
             Catalogue
           </TabsTrigger>
-          <TabsTrigger value="layers" className="data-[state=active]:bg-forest data-[state=active]:text-white font-display text-sm">
+          <TabsTrigger value="layers" className="data-[state=active]:bg-forest data-[state=active]:text-white font-display text-xs">
             Calques
           </TabsTrigger>
         </TabsList>
       </Tabs>
       {activeTab === 'catalog' ? (
         <div className="flex flex-col gap-4 flex-1 overflow-hidden">
-          <div className="flex flex-col gap-3">
+          <div className="space-y-3">
             <div className="relative group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
               <Input
-                placeholder="Rechercher un élément..."
-                className="pl-9 sketch-border bg-muted/30 border-none focus-visible:ring-forest text-sm h-10"
+                placeholder="Chercher une plante..."
+                className="pl-9 sketch-border bg-muted/20 border-foreground/5 focus-visible:ring-forest text-xs h-10"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -119,15 +122,16 @@ export function CatalogSidebar({
                   <TooltipTrigger asChild>
                     <Button
                       variant="outline"
-                      className="flex-1 sketch-border h-9 bg-forest/5 text-forest border-forest/30 hover:bg-forest hover:text-white transition-all shadow-sm gap-2 text-xs font-display"
+                      className="flex-1 sketch-border h-9 bg-forest/5 text-forest border-forest/30 hover:bg-forest hover:text-white hover:rotate-1 transition-all shadow-sm gap-2 text-[10px] font-display"
                       onClick={handleDownloadSample}
+                      aria-label="Download sample excel"
                     >
                       <FileSpreadsheet size={16} />
-                      <span>Catalogue Modèle</span>
+                      <span>Modèle Pro</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Télécharger le modèle Excel (60+ éléments)</p>
+                    <p>60+ éléments professionnels</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -137,25 +141,20 @@ export function CatalogSidebar({
                       size="icon"
                       className="sketch-border h-9 w-9 shrink-0 hover:bg-forest hover:text-white"
                       onClick={() => fileInputRef.current?.click()}
+                      aria-label="Import catalog from excel"
                     >
                       <Upload size={14} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Importer un catalogue Excel</p>
+                    <p>Importer XLSX</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                accept=".xlsx,.xls"
-                onChange={handleImportExcel}
-              />
+              <input type="file" ref={fileInputRef} className="hidden" accept=".xlsx,.xls" onChange={handleImportExcel} />
             </div>
           </div>
-          <ScrollArea className="flex-none -mx-1">
+          <ScrollArea className="flex-none -mx-1" orientation="horizontal">
             <div className="flex gap-1 p-1">
               {['all', 'plant', 'hardscape', 'water', 'structure'].map((cat) => (
                 <Button
@@ -164,8 +163,8 @@ export function CatalogSidebar({
                   size="sm"
                   onClick={() => setCatalogFilter(cat as any)}
                   className={cn(
-                    "text-[10px] uppercase tracking-wider h-7 px-2 sketch-border",
-                    catalogFilter === cat ? "bg-forest text-white" : "text-muted-foreground"
+                    "text-[9px] uppercase font-bold tracking-tight h-7 px-3 sketch-border transition-all",
+                    catalogFilter === cat ? "bg-forest text-white shadow-inner" : "text-muted-foreground hover:border-forest/50"
                   )}
                 >
                   {cat === 'all' ? 'Tous' : cat}
@@ -174,50 +173,45 @@ export function CatalogSidebar({
             </div>
           </ScrollArea>
           <ScrollArea className="flex-1 -mx-2 px-2">
-            <div className="grid grid-cols-1 gap-2 pb-4">
+            <div className="grid grid-cols-1 gap-2 pb-24">
               {filteredItems.map((item) => (
                 <motion.div
                   key={item.id}
-                  whileHover={{ scale: 1.02, rotate: 0.5 }}
+                  whileHover={{ scale: 1.01, x: 2 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => onSelectItem?.(item)}
                   className={cn(
                     "group p-3 border-2 transition-all cursor-pointer relative overflow-hidden",
-                    selectedItem?.id === item.id ? "sketch-border border-forest bg-forest/5" : "border-transparent hover:bg-muted/50"
+                    selectedItem?.id === item.id ? "sketch-border border-forest bg-forest/5" : "border-transparent hover:bg-muted/30"
                   )}
-                  style={{ borderRadius: '2px 10px 4px 8px' }}
+                  style={{ borderRadius: '2px 8px 4px 10px' }}
                 >
                   <div className="flex gap-3 items-center">
-                    <div className="w-10 h-10 flex items-center justify-center text-xl bg-muted rounded-lg sketch-border group-hover:bg-white transition-colors">
+                    <div className="w-10 h-10 flex items-center justify-center text-xl bg-muted/50 rounded-lg sketch-border group-hover:bg-white transition-colors">
                       {item.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-center">
-                        <h4 className="font-medium text-xs truncate">{item.name}</h4>
+                        <h4 className="font-display text-[11px] truncate">{item.name}</h4>
                         {selectedItem?.id === item.id && <Check size={12} className="text-forest" />}
                       </div>
-                      <div className="flex justify-between items-center mt-0.5">
-                        <span className="text-[10px] text-muted-foreground uppercase">{item.category}</span>
-                        <span className="text-xs font-bold text-forest">€{item.price}</span>
+                      <div className="flex justify-between items-center mt-1">
+                        <span className="text-[9px] text-muted-foreground font-sans uppercase tracking-tighter">{item.category}</span>
+                        <span className="text-[11px] font-bold text-forest">€{item.price}</span>
                       </div>
                     </div>
                   </div>
                 </motion.div>
               ))}
               {filteredItems.length === 0 && (
-                <div className="text-center py-12 px-4 border-2 border-dashed sketch-border opacity-60 bg-muted/10 space-y-4">
+                <div className="text-center py-12 px-4 border-2 border-dashed sketch-border opacity-60 bg-muted/5 space-y-4">
                   <FileSpreadsheet className="mx-auto text-muted-foreground" size={32} />
                   <div className="space-y-1">
-                    <p className="text-xs font-display text-foreground">Aucun résultat trouvé</p>
-                    <p className="text-[10px] text-muted-foreground italic">Essayez de réinitialiser vos filtres ou utilisez notre catalogue d'exemple.</p>
+                    <p className="text-xs font-display">Aucun résultat</p>
+                    <p className="text-[10px] text-muted-foreground italic">Commencez par importer le catalogue modèle.</p>
                   </div>
-                  <Button 
-                    variant="link" 
-                    size="sm" 
-                    onClick={handleDownloadSample} 
-                    className="text-forest h-auto p-0 font-bold underline"
-                  >
-                    Télécharger le modèle (60+ items)
+                  <Button variant="link" size="sm" onClick={handleDownloadSample} className="text-forest h-auto p-0 font-bold underline text-xs">
+                    Charger le modèle
                   </Button>
                 </div>
               )}
@@ -227,8 +221,8 @@ export function CatalogSidebar({
       ) : (
         <div className="flex flex-col gap-6 flex-1 overflow-y-auto pr-1">
           <div className="space-y-3">
-            <h4 className="text-sketch-heading text-sm text-forest flex items-center gap-2">
-              <MapIcon size={16} /> Cartes de base
+            <h4 className="font-display text-xs text-forest flex items-center gap-2 uppercase tracking-wider">
+              <MapIcon size={16} /> Fond de carte
             </h4>
             <div className="grid grid-cols-1 gap-2">
               {[
@@ -239,28 +233,26 @@ export function CatalogSidebar({
                   key={base.id}
                   onClick={() => onLayerSettingsChange({ ...layerSettings, baseLayer: base.id as any })}
                   className={cn(
-                    "p-2 text-left sketch-border border-2 transition-all",
+                    "p-2.5 text-left sketch-border border-2 transition-all group",
                     layerSettings.baseLayer === base.id ? "border-forest bg-forest/5" : "border-transparent hover:bg-muted/30"
                   )}
                 >
                   <div className="flex justify-between items-center">
-                    <span className="font-medium text-xs">{base.name}</span>
+                    <span className="font-bold text-xs group-hover:text-forest transition-colors">{base.name}</span>
                     {layerSettings.baseLayer === base.id && <Check size={12} className="text-forest" />}
                   </div>
-                  <p className="text-[9px] text-muted-foreground">{base.desc}</p>
+                  <p className="text-[9px] text-muted-foreground uppercase tracking-widest">{base.desc}</p>
                 </button>
               ))}
             </div>
           </div>
           <div className="space-y-3 pt-4 border-t border-foreground/5">
-            <h4 className="text-sketch-heading text-sm text-earth flex items-center gap-2">
+            <h4 className="font-display text-xs text-earth flex items-center gap-2 uppercase tracking-wider">
               <Layers size={16} /> Superpositions
             </h4>
             <div className="sketch-card p-3 space-y-4">
               <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label className="text-xs font-medium">Parcelles Cadastrales</Label>
-                </div>
+                <Label className="text-xs font-bold">Cadastre (Parcelles)</Label>
                 <Switch
                   checked={layerSettings.showCadastre}
                   onCheckedChange={(v) => onLayerSettingsChange({ ...layerSettings, showCadastre: v })}
@@ -289,20 +281,17 @@ export function CatalogSidebar({
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
-            className="mt-auto p-3 bg-forest/10 border-2 border-forest sketch-border"
+            className="absolute bottom-4 left-5 right-5 p-3 bg-forest text-white sketch-border shadow-lg"
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-forest uppercase tracking-widest">Brosse Active</span>
-              <button
-                onClick={(e) => { e.stopPropagation(); onClearSelection?.(); }}
-                className="text-forest hover:bg-forest hover:text-white p-1 rounded-md transition-colors"
-              >
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[9px] font-bold uppercase tracking-widest opacity-80">Brosse Active</span>
+              <button onClick={(e) => { e.stopPropagation(); onClearSelection?.(); }} className="hover:bg-white/20 p-1 rounded-md transition-colors">
                 <Trash2 size={12} />
               </button>
             </div>
             <div className="flex items-center gap-3">
-              <div className="text-2xl">{selectedItem.icon}</div>
-              <p className="text-sm font-display text-forest truncate">{selectedItem.name}</p>
+              <div className="text-xl">{selectedItem.icon}</div>
+              <p className="text-xs font-display truncate flex-1">{selectedItem.name}</p>
             </div>
           </motion.div>
         )}

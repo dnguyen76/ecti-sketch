@@ -13,6 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project, CatalogItem } from '@shared/types';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { AnimatePresence, motion } from 'framer-motion';
 export interface LayerSettings {
   baseLayer: 'osm' | 'ign-ortho';
   showCadastre: boolean;
@@ -46,7 +47,7 @@ export function EditorPage() {
     }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['project', id], updated);
-      toast.success('Croquis sauvegardé avec succès');
+      toast.success('Projet sauvegardé');
     },
     onError: () => toast.error('Échec de la sauvegarde')
   });
@@ -63,7 +64,7 @@ export function EditorPage() {
   };
   const handleExportCSV = () => {
     if (!features || features.length === 0) {
-      toast.warning('Votre canevas est vide ! Ajoutez des éléments pour exporter.');
+      toast.warning('Canevas vide');
       return;
     }
     try {
@@ -72,20 +73,20 @@ export function EditorPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `terrasketch-report-${project?.name || id}.csv`);
+      link.setAttribute('download', `terrasketch-${project?.name || id}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast.success('Rapport de projet exporté avec succès !');
+      toast.success('Rapport exporté');
     } catch (err) {
-      toast.error('Échec de la génération du fichier export.');
+      toast.error('Erreur export');
     }
   };
   const tools = [
-    { id: 'select', icon: MousePointer2, label: 'Sélectionner & Modifier' },
-    { id: 'draw', icon: Pencil, label: 'Mode Dessin' },
+    { id: 'select', icon: MousePointer2, label: 'Sélection' },
+    { id: 'draw', icon: Pencil, label: 'Dessin' },
     { id: 'erase', icon: Eraser, label: 'Gomme' },
-    { id: 'layers', icon: Layers, label: 'Calques de la Carte' },
+    { id: 'layers', icon: Layers, label: 'Calques' },
   ];
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
@@ -103,48 +104,46 @@ export function EditorPage() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
         <Loader2 className="animate-spin text-forest mx-auto" size={48} />
-        <p className="font-display text-2xl text-forest">Préparation de votre canevas...</p>
+        <p className="font-display text-2xl text-forest">Chargement du studio...</p>
       </div>
     </div>
   );
   if (error || !project) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
-        <p className="font-display text-2xl text-destructive">Projet introuvable !</p>
-        <Button variant="outline" onClick={() => navigate('/')}>Retour à l'accueil</Button>
+        <p className="font-display text-2xl text-destructive">Projet introuvable</p>
+        <Button variant="outline" onClick={() => navigate('/')}>Accueil</Button>
       </div>
     </div>
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
-      <header className="absolute top-6 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-2">
-        <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-xl">
+      <header className="absolute top-4 left-4 right-4 z-[90] flex justify-between items-center pointer-events-none gap-3">
+        <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-2xl min-w-0">
           <Button
             variant="outline"
             size="icon"
             onClick={() => navigate('/')}
-            className="sketch-border bg-background shadow-md shrink-0"
+            className="sketch-border bg-background shadow-md shrink-0 h-10 w-10"
           >
             <ChevronLeft size={20} />
           </Button>
-          {!isMobile && (
-            <div className="bg-background sketch-border px-3 py-2 shadow-md hidden sm:flex shrink-0">
-              <h2 className="font-display text-sm text-forest truncate max-w-[150px]">
-                {project.name}
-              </h2>
-            </div>
-          )}
+          <div className="bg-background sketch-border px-3 py-2 shadow-md hidden lg:flex shrink-0">
+            <h2 className="font-display text-xs text-forest truncate max-w-[120px]">
+              {project.name}
+            </h2>
+          </div>
           <AddressSearch
             onSelect={(coords, name) => setTargetLocation({ coords, name })}
             className="flex-1"
           />
         </div>
-        <div className="pointer-events-auto flex items-center">
+        <div className="pointer-events-auto flex items-center gap-2">
           <Button
             variant="outline"
             size="icon"
             className={cn(
-              "sketch-border bg-background shadow-md lg:hidden",
+              "sketch-border bg-background shadow-md lg:hidden h-10 w-10",
               isSidebarOpen && "border-forest text-forest"
             )}
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -175,14 +174,17 @@ export function EditorPage() {
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="right">
-                    <p className="font-sans text-xs">{tool.label}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-tight">{tool.label}</p>
                   </TooltipContent>
                 </Tooltip>
               ))}
             </div>
           </TooltipProvider>
         </div>
-        <div className="flex-1 relative z-0">
+        <motion.div 
+          layout
+          className="flex-1 relative z-0"
+        >
           <MapCanvas
             activeTool={activeTool}
             onFeaturesChange={handleFeaturesChange}
@@ -191,12 +193,12 @@ export function EditorPage() {
             targetLocation={targetLocation}
             layerSettings={layerSettings}
           />
-        </div>
+        </motion.div>
         <CatalogSidebar
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           activeTab={sidebarTab}
-          onTabChange={setSidebarTab}
+          onTabChange={onTabChange => setSidebarTab(onTabChange)}
           layerSettings={layerSettings}
           onLayerSettingsChange={setLayerSettings}
           projectCatalog={project.catalog}
@@ -204,27 +206,26 @@ export function EditorPage() {
           onSelectItem={(item) => {
             setSelectedCatalogItem(item);
             setActiveTool('draw');
-            setSidebarTab('catalog');
             if (isMobile) setIsSidebarOpen(false);
           }}
           onClearSelection={() => setSelectedCatalogItem(null)}
           selectedItem={selectedCatalogItem}
         />
       </div>
-      <div className="absolute bottom-4 left-4 right-4 z-[90] flex justify-center items-center pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2">
+      <div className="absolute bottom-6 left-4 right-4 z-[90] flex justify-center items-center pointer-events-none">
+        <div className="pointer-events-auto flex items-center gap-3">
           <Button
             variant="outline"
             onClick={handleExportCSV}
-            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-md px-3 sm:px-4 hidden md:flex"
+            className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-lg px-4 h-12 hidden sm:flex"
           >
             <FileText size={18} />
-            <span>Rapport CSV</span>
+            <span className="font-display">Rapport</span>
           </Button>
           <Button
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-6 py-5 text-lg font-display"
+            className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-lg px-8 h-12 text-lg font-display"
           >
             {saveMutation.isPending ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
             <span>{saveMutation.isPending ? 'Sauvegarde...' : 'Sauvegarder'}</span>

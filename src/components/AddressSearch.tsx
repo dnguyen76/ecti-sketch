@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useClickAway } from 'react-use';
 import { toast } from 'sonner';
-
 interface AddressResult {
   display_name: string;
   lat: string;
@@ -25,84 +24,59 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
   const abortControllerRef = useRef<AbortController | null>(null);
   useClickAway(containerRef, () => setIsOpen(false));
   useEffect(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    setResults([]);
+    if (abortControllerRef.current) abortControllerRef.current.abort();
     setIsOpen(false);
-
+    if (query.length < 3) {
+      setResults([]);
+      return;
+    }
     const timer = setTimeout(async () => {
-      if (query.length < 3) {
-        setResults([]);
-        return;
-      }
       setIsLoading(true);
       const controller = new AbortController();
       abortControllerRef.current = controller;
-      const geocode = async (retryCount = 0, signal: AbortSignal) => {
-        const response = await fetch(
-          `/api/geocode?q=${encodeURIComponent(query)}`,
-          {
-            signal
-          }
-        );
-        if (!response.ok) {
-          if (response.status === 429 && retryCount < 2) {
-            await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
-            return geocode(retryCount + 1, signal);
-          }
-          const errText = await response.text();
-          throw new Error(`Geocoding HTTP ${response.status}: ${errText.slice(0, 300)}`);
-        }
-        const data: AddressResult[] = await response.json();
-        if (!Array.isArray(data)) throw new Error('Invalid data format');
-        return data;
-      };
-
       try {
-        const resultsData = await geocode(0, controller.signal);
-        setResults(resultsData);
-        if (resultsData.length > 0) setIsOpen(true);
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-        console.error('Geocoding error:', {
-          message: error instanceof Error ? error.message : String(error),
-          name: error.name,
-          stack: error instanceof Error ? error.stack : undefined
+        const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal
         });
-        toast.error(error instanceof Error ? `Geocoding failed: ${error.message.slice(0, 100)}` : 'Geocoding failed');
+        if (!response.ok) throw new Error('Geocoding service error');
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          setResults(data);
+          if (data.length > 0) setIsOpen(true);
+        }
+      } catch (error: any) {
+        if (error.name === 'AbortError') return;
+        toast.error('Localisation indisponible');
+        console.error('Search error:', error);
       } finally {
         setIsLoading(false);
-        abortControllerRef.current = null;
       }
-    }, 500);
+    }, 400);
     return () => {
       clearTimeout(timer);
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-        abortControllerRef.current = null;
-      }
+      if (abortControllerRef.current) abortControllerRef.current.abort();
     };
   }, [query]);
   const handleSelect = (res: AddressResult) => {
     onSelect([parseFloat(res.lon), parseFloat(res.lat)], res.display_name);
     setQuery(res.display_name);
     setIsOpen(false);
+    setResults([]);
   };
   const handleCurrentLocation = () => {
     if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser');
+      toast.error('Géolocalisation non supportée');
       return;
     }
     setIsLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        onSelect([pos.coords.longitude, pos.coords.latitude], 'Current Location');
-        setQuery('My Location');
+        onSelect([pos.coords.longitude, pos.coords.latitude], 'Ma Position');
+        setQuery('Ma Position');
         setIsLoading(false);
       },
       () => {
-        toast.error('Unable to retrieve your location');
+        toast.error('Position inaccessible');
         setIsLoading(false);
       }
     );
@@ -110,12 +84,12 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
   return (
     <div ref={containerRef} className={cn("relative w-full pointer-events-auto", className)}>
       <div className="relative group">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={16} />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search location..."
-          className="pl-9 pr-20 sketch-border bg-background border-2 border-foreground/10 focus-visible:ring-forest h-10 text-sm"
+          placeholder="Chercher une adresse..."
+          className="pl-9 pr-20 sketch-border bg-background border-foreground/10 focus-visible:ring-forest h-10 text-xs shadow-sm"
         />
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
           {isLoading ? (
@@ -123,14 +97,14 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
           ) : (
             <>
               {query && (
-                <button onClick={() => setQuery('')} className="text-muted-foreground hover:text-foreground">
+                <button onClick={() => { setQuery(''); setResults([]); }} className="text-muted-foreground hover:text-foreground p-1">
                   <X size={14} />
                 </button>
               )}
-              <button 
-                onClick={handleCurrentLocation} 
-                className="text-forest hover:text-forest-dark p-1 rounded-md hover:bg-forest/5 transition-colors"
-                title="Use current location"
+              <button
+                onClick={handleCurrentLocation}
+                className="text-forest hover:bg-forest/5 p-1 rounded-md transition-colors"
+                title="Ma position"
               >
                 <Navigation size={14} />
               </button>
@@ -144,17 +118,17 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
             initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -5 }}
-            className="absolute top-full left-0 right-0 mt-1 bg-background sketch-border shadow-2xl z-[100] overflow-hidden border-2 border-foreground/10"
+            className="absolute top-full left-0 right-0 mt-2 bg-background sketch-border shadow-xl z-[95] overflow-hidden border-2 border-foreground/5 max-h-[50vh] overflow-y-auto"
           >
-            <ul className="py-1 max-h-[60vh] overflow-y-auto">
+            <ul className="py-1">
               {results.map((res) => (
                 <li
                   key={res.place_id}
                   onClick={() => handleSelect(res)}
-                  className="px-3 py-2.5 hover:bg-forest/5 cursor-pointer flex items-start gap-2.5 transition-colors group"
+                  className="px-3 py-2.5 hover:bg-forest/5 cursor-pointer flex items-start gap-2.5 transition-colors border-b border-foreground/5 last:border-0"
                 >
-                  <MapPin className="text-muted-foreground group-hover:text-forest mt-0.5 shrink-0" size={14} />
-                  <span className="text-xs font-medium leading-tight">{res.display_name}</span>
+                  <MapPin className="text-forest mt-0.5 shrink-0" size={14} />
+                  <span className="text-[11px] font-medium leading-tight line-clamp-2">{res.display_name}</span>
                 </li>
               ))}
             </ul>
