@@ -24,7 +24,6 @@ export function generateProjectCSV(features: Feature[]): string {
       }
       const extentBox = geom.getExtent();
       const centroid = extentBox ? getCenter(extentBox) : [0, 0];
-      // Convert EPSG:3857 (Map) to EPSG:4326 (WGS84)
       lonLat = toLonLat(centroid);
     }
     return [
@@ -82,67 +81,79 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
   return items;
 }
 /**
- * Generates a sample catalog with 50+ realistic French landscape items.
+ * Generates a sample catalog with 60+ realistic professional landscape items.
  */
 export function generateSampleCatalogExcel(): Blob {
   const sampleData: Record<string, any[]> = {
     'Plants': [
-      { id: 'p1', name: 'Chêne pédonculé', price: 150, icon: '🌳', description: 'Arbre majestueux pour grands jardins.', tags: 'Arbre, Ombrage' },
-      { id: 'p2', name: 'Lavande de Provence', price: 12, icon: '🌿', description: 'Parfumée et mellifère.', tags: 'Arbuste, Soleil' },
-      { id: 'p3', name: 'Cerisier du Japon', price: 85, icon: '🌸', description: 'Floraison printanière spectaculaire.', tags: 'Arbre, Fleurs' },
-      { id: 'p4', name: 'Buis boule', price: 45, icon: '🟢', description: 'Idéal pour l\'art topiaire.', tags: 'Persistant, Taille' },
-      { id: 'p5', name: 'Graminée Stipa', price: 15, icon: '🌾', description: 'Cheveux d\'ange mouvants au vent.', tags: 'Graminée, Moderne' },
-      { id: 'p6', name: 'Hêtre pourpre', price: 120, icon: '🌳', description: 'Feuillage sombre contrasté.', tags: 'Arbre, Haie' },
-      { id: 'p7', name: 'Olivier centenaire', price: 450, icon: '🫒', description: 'Symbole de paix, très résistant.', tags: 'Arbre, Méditerranéen' },
-      { id: 'p8', name: 'Hortensia bleu', price: 28, icon: '🌸', description: 'Floraison généreuse en terre acide.', tags: 'Fleurs, Ombre' },
-      { id: 'p9', name: 'Érable du Japon', price: 95, icon: '🍁', description: 'Feuillage rouge ciselé.', tags: 'Petit Arbre, Ornement' },
-      { id: 'p10', name: 'Bambou sacré', price: 35, icon: '🎋', description: 'Feuillage persistant changeant.', tags: 'Arbuste, Japonais' },
-      { id: 'p11', name: 'Glycine de Chine', price: 55, icon: '🍇', description: 'Grimpante parfumée violette.', tags: 'Grimpante, Parfum' },
-      { id: 'p12', name: 'Rosier ancien', price: 32, icon: '🌹', description: 'Fleurs doubles très parfumées.', tags: 'Fleur, Classique' },
-      { id: 'p13', name: 'Cyprès de Provence', price: 40, icon: '🌲', description: 'Silhouette élancée typique.', tags: 'Conifère, Vertical' },
-      { id: 'p14', name: 'Magnolia grandiflora', price: 110, icon: '🌼', description: 'Grandes fleurs blanches odorantes.', tags: 'Arbre, Persistant' },
-      { id: 'p15', name: 'Thym serpolet', price: 8, icon: '🌱', description: 'Couvre-sol aromatique.', tags: 'Vivace, Rocaille' },
-      { id: 'p16', name: 'Miscanthus Sinensis', price: 22, icon: '🌾', description: 'Grande graminée structurante.', tags: 'Graminée, Brise-vue' },
-      { id: 'p17', name: 'Charme commun', price: 25, icon: '🌳', description: 'Idéal pour haies denses.', tags: 'Arbre, Charmille' },
-      { id: 'p18', name: 'Sauge officinale', price: 10, icon: '🌿', description: 'Feuillage grisâtre persistant.', tags: 'Aromatique, Soleil' },
-      { id: 'p19', name: 'Cornouiller sanguin', price: 18, icon: '🪵', description: 'Bois rouge décoratif en hiver.', tags: 'Arbuste, Couleur' },
-      { id: 'p20', name: 'Vigne vierge', price: 24, icon: '🍂', description: 'Couleurs d\'automne flamboyantes.', tags: 'Grimpante, Mur' }
+      { id: 'p1', name: 'Chêne pédonculé', price: 150, icon: '🌳', description: 'Arbre majestueux (Quercus robur).', tags: 'Arbre, Ombrage, Natif' },
+      { id: 'p2', name: 'Lavande de Provence', price: 12, icon: '🌿', description: 'Lavandula angustifolia parfumée.', tags: 'Arbuste, Soleil, Mellifère' },
+      { id: 'p3', name: 'Cerisier du Japon', price: 85, icon: '🌸', description: 'Prunus serrulata Kanzan.', tags: 'Arbre, Fleurs, Ornement' },
+      { id: 'p4', name: 'Buis boule', price: 45, icon: '🟢', description: 'Buxus sempervirens taillé.', tags: 'Persistant, Taille, Bordure' },
+      { id: 'p5', name: 'Graminée Stipa', price: 15, icon: '🌾', description: 'Stipa tenuissima (Cheveux d\'ange).', tags: 'Graminée, Moderne, Sec' },
+      { id: 'p6', name: 'Hêtre commun', price: 35, icon: '🌳', description: 'Fagus sylvatica pour haies.', tags: 'Arbre, Haie, Natif' },
+      { id: 'p7', name: 'Olivier centenaire', price: 450, icon: '🫒', description: 'Olea europaea de collection.', tags: 'Arbre, Méditerranéen, Prestige' },
+      { id: 'p8', name: 'Hortensia bleu', price: 28, icon: '🌸', description: 'Hydrangea macrophylla.', tags: 'Fleurs, Ombre, Terre Acide' },
+      { id: 'p9', name: 'Érable du Japon', price: 95, icon: '🍁', description: 'Acer palmatum Atropurpureum.', tags: 'Petit Arbre, Couleur, Zen' },
+      { id: 'p10', name: 'Bambou sacré', price: 35, icon: '🎋', description: 'Nandina domestica.', tags: 'Arbuste, Japonais, Persistant' },
+      { id: 'p11', name: 'Glycine de Chine', price: 55, icon: '🍇', description: 'Wisteria sinensis grimpante.', tags: 'Grimpante, Parfum, Printemps' },
+      { id: 'p12', name: 'Rosier ancien', price: 32, icon: '🌹', description: 'Rosa gallica très odorant.', tags: 'Fleur, Classique, Romantique' },
+      { id: 'p13', name: 'Cyprès de Provence', price: 40, icon: '🌲', description: 'Cupressus sempervirens Totem.', tags: 'Conifère, Vertical, Méditerranéen' },
+      { id: 'p14', name: 'Magnolia grandiflora', price: 110, icon: '🌼', description: 'Magnolia d\'été persistant.', tags: 'Arbre, Fleurs, Blanc' },
+      { id: 'p15', name: 'Thym serpolet', price: 8, icon: '🌱', description: 'Thymus praecox rampant.', tags: 'Vivace, Rocaille, Aromatique' },
+      { id: 'p16', name: 'Miscanthus Sinensis', price: 22, icon: '🌾', description: 'Eulalie Gracillimus.', tags: 'Graminée, Brise-vue, Hiver' },
+      { id: 'p17', name: 'Charme commun', price: 25, icon: '🌳', description: 'Carpinus betulus pour charmilles.', tags: 'Arbre, Haie, Architecture' },
+      { id: 'p18', name: 'Sauge officinale', price: 10, icon: '🌿', description: 'Salvia officinalis.', tags: 'Aromatique, Soleil, Gris' },
+      { id: 'p19', name: 'Cornouiller sanguin', price: 18, icon: '🪵', description: 'Cornus sanguinea bois rouge.', tags: 'Arbuste, Couleur, Hiver' },
+      { id: 'p20', name: 'Vigne vierge', price: 24, icon: '🍂', description: 'Parthenocissus tricuspidata.', tags: 'Grimpante, Mur, Automne' },
+      { id: 'p21', name: 'Laurier du Portugal', price: 45, icon: '🍃', description: 'Prunus lusitanica persistant.', tags: 'Arbuste, Haie, Sombre' },
+      { id: 'p22', name: 'Hêtre pourpre', price: 120, icon: '🌳', description: 'Fagus sylvatica Purpurea.', tags: 'Arbre, Couleur, Majestueux' },
+      { id: 'p23', name: 'Gaura blanc', price: 12, icon: '🦋', description: 'Gaura lindheimeri.', tags: 'Vivace, Léger, Été' },
+      { id: 'p24', name: 'Ciste de Montpellier', price: 14, icon: '💠', description: 'Cistus monspeliensis.', tags: 'Arbuste, Méditerranéen, Sec' },
+      { id: 'p25', name: 'Liquidambar', price: 135, icon: '🍁', description: 'Copalme d\'Amérique.', tags: 'Arbre, Automne, Couleurs' }
     ],
     'Hardscape': [
-      { id: 'h1', name: 'Travertin Beige', price: 55, icon: '🧱', description: 'Dalles en pierre naturelle.', tags: 'Terrasse, Pierre' },
-      { id: 'h2', name: 'Pas japonais ardoise', price: 18, icon: '⚫', description: 'Cheminement discret.', tags: 'Allée, Ardoise' },
-      { id: 'h3', name: 'Gravier blanc Carrare', price: 14, icon: '⚪', description: 'Sac de 25kg, décoratif.', tags: 'Minéral, Allée' },
-      { id: 'h4', name: 'Bordure Acier Corten', price: 22, icon: '➖', description: 'Effet rouillé design.', tags: 'Bordure, Métal' },
-      { id: 'h5', name: 'Pavé Granit Gris', price: 45, icon: '🔲', description: 'Robustesse éternelle.', tags: 'Route, Pierre' },
-      { id: 'h6', name: 'Lame bois composite', price: 38, icon: '🪵', description: 'Entretien facile, aspect bois.', tags: 'Terrasse, Durable' },
-      { id: 'h7', name: 'Galets de rivière', price: 12, icon: '🔘', description: 'Finition pour massifs.', tags: 'Minéral, Finition' },
-      { id: 'h8', name: 'Sable stabilisé', price: 8, icon: '⏳', description: 'Pour boulodrome ou allée.', tags: 'Allée, Sport' },
-      { id: 'h9', name: 'Dalle grès cérame', price: 48, icon: '🔳', description: 'Carrelage extérieur haute résistance.', tags: 'Terrasse, Moderne' },
-      { id: 'h10', name: 'Paillage copeaux bois', price: 10, icon: '🍂', description: 'Protection thermique des sols.', tags: 'Organique, Sol' }
+      { id: 'h1', name: 'Travertin Beige', price: 55, icon: '🧱', description: 'Dalles Opus Incertum.', tags: 'Terrasse, Pierre, Naturel' },
+      { id: 'h2', name: 'Pas japonais ardoise', price: 18, icon: '⚫', description: 'Schiste clivé.', tags: 'Allée, Ardoise, Japonais' },
+      { id: 'h3', name: 'Gravier blanc Carrare', price: 14, icon: '⚪', description: 'Calcaire concassé blanc pur.', tags: 'Minéral, Allée, Moderne' },
+      { id: 'h4', name: 'Bordure Acier Corten', price: 22, icon: '➖', description: 'Séparation souple auto-patinable.', tags: 'Bordure, Métal, Design' },
+      { id: 'h5', name: 'Pavé Granit Gris', price: 45, icon: '🔲', description: 'Format 10x10x10.', tags: 'Route, Pierre, Tradition' },
+      { id: 'h6', name: 'Lame bois composite', price: 38, icon: '🪵', description: 'Decking haute densité.', tags: 'Terrasse, Durable, Entretien' },
+      { id: 'h7', name: 'Galets de rivière', price: 12, icon: '🔘', description: 'Mélange arrondi 40/60.', tags: 'Minéral, Finition, Bassin' },
+      { id: 'h8', name: 'Sable stabilisé', price: 8, icon: '⏳', description: 'Mélange sable/chaux/liant.', tags: 'Allée, Sport, Pétanque' },
+      { id: 'h9', name: 'Dalle grès cérame', price: 48, icon: '🔳', description: 'Antidérapant R11.', tags: 'Terrasse, Moderne, Durable' },
+      { id: 'h10', name: 'Paillage copeaux bois', price: 10, icon: '🍂', description: 'Mulch de pin maritime.', tags: 'Organique, Sol, Protection' },
+      { id: 'h11', name: 'Bordure béton P1', price: 15, icon: '📏', description: 'Bordure droite grise.', tags: 'Bordure, Béton, Technique' },
+      { id: 'h12', name: 'Gazon synthétique HD', price: 42, icon: '🟩', description: 'Fibre 40mm réaliste.', tags: 'Sol, Moderne, Vert' },
+      { id: 'h13', name: 'Piquet schiste', price: 25, icon: '🗿', description: 'Monolithe décoratif.', tags: 'Vertical, Minéral, Zen' },
+      { id: 'h14', name: 'Nid d\'abeille gravier', price: 18, icon: '🕸️', description: 'Stabilisateur de graviers.', tags: 'Technique, Allée, Drainant' },
+      { id: 'h15', name: 'Pas japonais grès', price: 20, icon: '🟤', description: 'Pierre des Indes ronde.', tags: 'Allée, Pierre, Naturel' }
     ],
     'Water': [
-      { id: 'w1', name: 'Bassin carpe koï', price: 850, icon: '🐟', description: 'Grand bassin avec filtration.', tags: 'Eau, Vivant' },
-      { id: 'w2', name: 'Fontaine murale fonte', price: 195, icon: '⛲', description: 'Style classique européen.', tags: 'Eau, Décor' },
-      { id: 'w3', name: 'Pompe solaire jet', price: 45, icon: '☀️', description: 'Autonome et écologique.', tags: 'Accessoire, Solaire' },
-      { id: 'w4', name: 'Cascade en rocaille', price: 650, icon: '🌊', description: 'Kit cascade complet.', tags: 'Eau, Naturel' },
-      { id: 'w5', name: 'Nénuphar blanc', price: 25, icon: '🪷', description: 'Plante aquatique oxygénante.', tags: 'Plante, Aquatique' },
-      { id: 'w6', name: 'Bassin préformé 500L', price: 280, icon: '💧', description: 'Installation rapide.', tags: 'Bassin, PVC' },
-      { id: 'w7', name: 'Spot immergé LED', price: 35, icon: '💡', description: 'Éclairage nocturne du bassin.', tags: 'Lumière, Étanche' },
-      { id: 'w8', name: 'Skimmer de surface', price: 95, icon: '🧹', description: 'Nettoyage automatique feuilles.', tags: 'Entretien, Bassin' },
-      { id: 'w9', name: 'Ponton bois', price: 320, icon: '🪜', description: 'Accès surplombant l\'eau.', tags: 'Structure, Bois' },
-      { id: 'w10', name: 'Roseau filtrant', price: 15, icon: '🎋', description: 'Phyto-épuration naturelle.', tags: 'Plante, Écologie' }
+      { id: 'w1', name: 'Bassin carpe koï', price: 850, icon: '🐟', description: 'Système complet avec filtre UV.', tags: 'Eau, Vivant, Bassin' },
+      { id: 'w2', name: 'Fontaine murale fonte', price: 195, icon: '⛲', description: 'Style Renaissance.', tags: 'Eau, Décor, Classique' },
+      { id: 'w3', name: 'Pompe solaire jet', price: 45, icon: '☀️', description: 'Kit jet d\'eau autonome.', tags: 'Accessoire, Solaire, Eau' },
+      { id: 'w4', name: 'Cascade en rocaille', price: 650, icon: '🌊', description: 'Ensemble de pierres percées.', tags: 'Eau, Naturel, Mouvement' },
+      { id: 'w5', name: 'Nénuphar blanc', price: 25, icon: '🪷', description: 'Nymphaea alba.', tags: 'Plante, Aquatique, Fleurs' },
+      { id: 'w6', name: 'Bassin préformé 500L', price: 280, icon: '💧', description: 'Polyéthylène haute résistance.', tags: 'Bassin, PVC, Technique' },
+      { id: 'w7', name: 'Spot immergé LED', price: 35, icon: '💡', description: 'Eclairage RGB submersible.', tags: 'Lumière, Étanche, Ambiance' },
+      { id: 'w8', name: 'Skimmer de surface', price: 95, icon: '🧹', description: 'Nettoyage automatique.', tags: 'Entretien, Bassin, Eau' },
+      { id: 'w9', name: 'Ponton bois', price: 320, icon: '🪜', description: 'Sapin traité autoclave.', tags: 'Structure, Bois, Accès' },
+      { id: 'w10', name: 'Roseau filtrant', price: 15, icon: '🎋', description: 'Phragmites australis.', tags: 'Plante, Écologie, Filtre' },
+      { id: 'w11', name: 'Goulotte inox cascade', price: 145, icon: '🚿', description: 'Lame d\'eau design.', tags: 'Eau, Moderne, Inox' }
     ],
     'Structures': [
-      { id: 's1', name: 'Pergola bioclimatique', price: 2450, icon: '🛖', description: 'Lames orientables alu.', tags: 'Abri, Moderne' },
-      { id: 's2', name: 'Abri de jardin bois', price: 1800, icon: '🏠', description: 'Stockage outillage 9m2.', tags: 'Rangement, Bois' },
-      { id: 's3', name: 'Banc fonte et chêne', price: 320, icon: '💺', description: 'Mobilier urbain classique.', tags: 'Assise, Confort' },
-      { id: 's4', name: 'Balisage solaire LED', price: 15, icon: '🕯️', description: 'Éclairage d\'allée doux.', tags: 'Lumière, Solaire' },
-      { id: 's5', name: 'Tonnelle fer forgé', price: 480, icon: '🎠', description: 'Romantique pour rosiers.', tags: 'Support, Décor' },
-      { id: 's6', name: 'Brasero design alu', price: 250, icon: '🔥', description: 'Chauffage extérieur convivial.', tags: 'Chauffage, Moderne' },
-      { id: 's7', name: 'Voile d\'ombrage', price: 120, icon: '⛵', description: 'Protection UV triangulaire.', tags: 'Ombre, Tissu' },
-      { id: 's8', name: 'Carré potager bois', price: 75, icon: '🪴', description: 'Culture surélevée ergonomique.', tags: 'Culture, Bois' },
-      { id: 's9', name: 'Nichoir à oiseaux', price: 28, icon: '🏠', description: 'Favorise la biodiversité.', tags: 'Faune, Bois' },
-      { id: 's10', name: 'Éclairage projecteur', price: 65, icon: '🔦', description: 'Mise en valeur des arbres.', tags: 'Lumière, Sécurité' }
+      { id: 's1', name: 'Pergola bioclimatique', price: 2450, icon: '🛖', description: 'Lames orientables motorisées.', tags: 'Abri, Moderne, Luxe' },
+      { id: 's2', name: 'Abri de jardin bois', price: 1800, icon: '🏠', description: 'Madriers 28mm épicéa.', tags: 'Rangement, Bois, Cabanon' },
+      { id: 's3', name: 'Banc fonte et chêne', price: 320, icon: '💺', description: 'Style parc parisien.', tags: 'Assise, Confort, Classique' },
+      { id: 's4', name: 'Balisage solaire LED', price: 15, icon: '🕯️', description: 'Borne aluminium brossé.', tags: 'Lumière, Solaire, Allée' },
+      { id: 's5', name: 'Tonnelle fer forgé', price: 480, icon: '🎠', description: 'Structure romantique.', tags: 'Support, Décor, Jardin' },
+      { id: 's6', name: 'Brasero design alu', price: 250, icon: '🔥', description: 'Foyer extérieur moderne.', tags: 'Chauffage, Convivialité' },
+      { id: 's7', name: 'Voile d\'ombrage', price: 120, icon: '⛵', description: 'Tissu HDPE déperlant.', tags: 'Ombre, Tissu, Design' },
+      { id: 's8', name: 'Carré potager bois', price: 75, icon: '🪴', description: 'Potager surélevé mélèze.', tags: 'Culture, Bois, Urbain' },
+      { id: 's9', name: 'Nichoir à oiseaux', price: 28, icon: '🏠', description: 'Abri biodiversité.', tags: 'Faune, Nature, Bois' },
+      { id: 's10', name: 'Éclairage projecteur', price: 65, icon: '🔦', description: 'Projecteur piquet COB.', tags: 'Lumière, Sécurité, Accent' },
+      { id: 's11', name: 'Arche à rosiers', price: 85, icon: '⛩️', description: 'Acier époxy noir.', tags: 'Support, Vertical, Fleurs' }
     ]
   };
   const workbook = XLSX.utils.book_new();

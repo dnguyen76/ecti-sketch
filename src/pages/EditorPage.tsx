@@ -46,9 +46,9 @@ export function EditorPage() {
     }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['project', id], updated);
-      toast.success('Design saved successfully');
+      toast.success('Croquis sauvegardé avec succès');
     },
-    onError: () => toast.error('Failed to save design')
+    onError: () => toast.error('Échec de la sauvegarde')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
     setFeatures(newFeatures);
@@ -63,7 +63,7 @@ export function EditorPage() {
   };
   const handleExportCSV = () => {
     if (!features || features.length === 0) {
-      toast.warning('Your canvas is empty! Add some elements to export.');
+      toast.warning('Votre canevas est vide ! Ajoutez des éléments pour exporter.');
       return;
     }
     try {
@@ -76,21 +76,20 @@ export function EditorPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast.success('Project report exported successfully!');
+      toast.success('Rapport de projet exporté avec succès !');
     } catch (err) {
-      toast.error('Failed to generate export file.');
+      toast.error('Échec de la génération du fichier export.');
     }
   };
   const tools = [
-    { id: 'select', icon: MousePointer2, label: 'Select & Modify' },
-    { id: 'draw', icon: Pencil, label: 'Sketch Mode' },
-    { id: 'erase', icon: Eraser, label: 'Erase Elements' },
-    { id: 'layers', icon: Layers, label: 'Map Layers' },
+    { id: 'select', icon: MousePointer2, label: 'Sélectionner & Modifier' },
+    { id: 'draw', icon: Pencil, label: 'Mode Dessin' },
+    { id: 'erase', icon: Eraser, label: 'Gomme' },
+    { id: 'layers', icon: Layers, label: 'Calques de la Carte' },
   ];
   const handleToolClick = (toolId: string) => {
     if (toolId === 'layers') {
       setSidebarTab('layers');
-      setActiveTool('select');
       setIsSidebarOpen(true);
     } else {
       setActiveTool(toolId);
@@ -104,15 +103,15 @@ export function EditorPage() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
         <Loader2 className="animate-spin text-forest mx-auto" size={48} />
-        <p className="font-display text-2xl text-forest">Unrolling your sketch...</p>
+        <p className="font-display text-2xl text-forest">Préparation de votre canevas...</p>
       </div>
     </div>
   );
   if (error || !project) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
-        <p className="font-display text-2xl text-destructive">Sketch not found!</p>
-        <Button variant="outline" onClick={() => navigate('/')}>Return Home</Button>
+        <p className="font-display text-2xl text-destructive">Projet introuvable !</p>
+        <Button variant="outline" onClick={() => navigate('/')}>Retour à l'accueil</Button>
       </div>
     </div>
   );
@@ -130,7 +129,7 @@ export function EditorPage() {
           </Button>
           {!isMobile && (
             <div className="bg-background sketch-border px-3 py-2 shadow-md hidden sm:flex shrink-0">
-              <h2 className="font-display text-sm text-forest truncate max-w-[120px]">
+              <h2 className="font-display text-sm text-forest truncate max-w-[150px]">
                 {project.name}
               </h2>
             </div>
@@ -220,7 +219,7 @@ export function EditorPage() {
             className="sketch-border bg-background hover:bg-muted text-earth gap-2 shadow-md px-3 sm:px-4 hidden md:flex"
           >
             <FileText size={18} />
-            <span>Export CSV Report</span>
+            <span>Rapport CSV</span>
           </Button>
           <Button
             onClick={handleSave}
@@ -228,7 +227,7 @@ export function EditorPage() {
             className="sketch-border bg-forest hover:bg-forest-dark text-white gap-2 shadow-md px-6 py-5 text-lg font-display"
           >
             {saveMutation.isPending ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
-            <span>{saveMutation.isPending ? 'Saving...' : 'Save Design'}</span>
+            <span>{saveMutation.isPending ? 'Sauvegarde...' : 'Sauvegarder'}</span>
           </Button>
         </div>
       </div>
