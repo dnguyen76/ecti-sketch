@@ -127,7 +127,7 @@ export function EditorPage() {
         </div>
       </header>
       <div className="flex-1 flex relative">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-4">
+        <div className="absolute left-2 top-1/2 -translate-y-1/2 z-[60] flex flex-col">
           <TooltipProvider>
             <div className="bg-background sketch-border p-1.5 shadow-md flex flex-col gap-1.5">
               {tools.map((tool) => (
