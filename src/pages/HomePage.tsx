@@ -9,7 +9,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -81,20 +80,19 @@ export function HomePage() {
               transition={{ delay: 0.4 }}
               className="flex justify-center pt-4"
             >
-              <DialogTrigger asChild>
-                <Button
-                  size="lg"
-                  disabled={createMutation.isPending}
-                  className="sketch-border bg-forest hover:bg-forest-dark text-white px-8 py-8 text-xl group"
-                >
-                  {createMutation.isPending ? (
-                    <Loader2 className="mr-2 animate-spin" />
-                  ) : (
-                    <Plus className="mr-2 group-hover:rotate-90 transition-transform" />
-                  )}
-                  Start New Design
-                </Button>
-              </DialogTrigger>
+              <Button
+                size="lg"
+                disabled={createMutation.isPending}
+                onClick={() => setDialogOpen(true)}
+                className="sketch-border bg-forest hover:bg-forest-dark text-white px-8 py-8 text-xl group"
+              >
+                {createMutation.isPending ? (
+                  <Loader2 className="mr-2 animate-spin" />
+                ) : (
+                  <Plus className="mr-2 group-hover:rotate-90 transition-transform" />
+                )}
+                Start New Design
+              </Button>
             </motion.div>
           </section>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
