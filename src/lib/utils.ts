@@ -2,6 +2,8 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import GeoJSON from 'ol/format/GeoJSON';
 import { Feature } from 'ol';
+import XYZ from 'ol/source/XYZ';
+import TileWMS from 'ol/source/TileWMS';
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
@@ -25,4 +27,49 @@ export function deserializeFeatures(geojson: any): Feature[] {
     dataProjection: 'EPSG:4326',
     featureProjection: 'EPSG:3857',
   }) as Feature[];
+}
+/**
+ * Geographic Layer Sources for IGN France (Géoplateforme)
+ */
+export const LAYER_SOURCES = {
+  OSM: {
+    id: 'osm',
+    title: 'Standard Map',
+    attribution: '© OpenStreetMap contributors',
+  },
+  IGN_ORTHO: {
+    id: 'ign-ortho',
+    title: 'Satellite (IGN)',
+    url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+    attribution: '© IGN GéoPortail',
+  },
+  CADASTRE: {
+    id: 'cadastre',
+    title: 'Cadastre (Parcels)',
+    url: 'https://data.geopf.fr/wms-v/wms',
+    params: {
+      'LAYERS': 'CADASTRALPARCELS.PARCELS',
+      'TILED': true,
+      'FORMAT': 'image/png',
+      'TRANSPARENT': true,
+    },
+    attribution: '© Direction Générale des Finances Publiques',
+  }
+};
+export function getLayerSource(layerId: string) {
+  if (layerId === 'ign-ortho') {
+    return new XYZ({
+      url: LAYER_SOURCES.IGN_ORTHO.url,
+      attributions: LAYER_SOURCES.IGN_ORTHO.attribution,
+      maxZoom: 19,
+    });
+  }
+  if (layerId === 'cadastre') {
+    return new TileWMS({
+      url: LAYER_SOURCES.CADASTRE.url,
+      params: LAYER_SOURCES.CADASTRE.params,
+      attributions: LAYER_SOURCES.CADASTRE.attribution,
+    });
+  }
+  return null;
 }

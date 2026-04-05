@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, MapPin, Loader2, X, Navigation } from 'lucide-react';
+import { Search, MapPin, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useClickAway } from 'react-use';
-import { toast } from 'sonner';
 interface AddressResult {
   display_name: string;
   lat: string;
@@ -21,119 +21,72 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
   useClickAway(containerRef, () => setIsOpen(false));
   useEffect(() => {
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    setIsOpen(false);
-    if (query.length < 3) {
-      setResults([]);
-      return;
-    }
     const timer = setTimeout(async () => {
+      if (query.length < 3) {
+        setResults([]);
+        return;
+      }
       setIsLoading(true);
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
       try {
-        const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-          headers: {
-            'X-ECTI-Client': 'ECTI-Sketch-App/1.0'
-          }
-        });
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`Service de localisation indisponible: ${response.status} ${errorText}`);
-        }
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+            query
+          )}&countrycodes=fr&limit=5`
+        );
         const data = await response.json();
-        if (Array.isArray(data)) {
-          setResults(data);
-          if (data.length > 0) setIsOpen(true);
-        }
-      } catch (error: any) {
-        if (error.name === 'AbortError') return;
-        console.error('ECTI-Sketch Search error:', error?.message || String(error));
+        setResults(data);
+        setIsOpen(true);
+      } catch (error) {
+        console.error('Geocoding error:', error);
       } finally {
         setIsLoading(false);
       }
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      if (abortControllerRef.current) abortControllerRef.current.abort();
-    };
+    }, 500);
+    return () => clearTimeout(timer);
   }, [query]);
   const handleSelect = (res: AddressResult) => {
     onSelect([parseFloat(res.lon), parseFloat(res.lat)], res.display_name);
     setQuery(res.display_name);
     setIsOpen(false);
-    setResults([]);
-  };
-  const handleCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error('Géolocalisation non supportée par votre navigateur');
-      return;
-    }
-    setIsLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        onSelect([pos.coords.longitude, pos.coords.latitude], 'Ma Position Actuelle');
-        setQuery('Ma Position Actuelle');
-        setIsLoading(false);
-      },
-      (error) => {
-        toast.error(`Accès à la position refusé: ${error.message}`);
-        setIsLoading(false);
-      }
-    );
   };
   return (
-    <div ref={containerRef} className={cn("relative w-full pointer-events-auto", className)}>
+    <div ref={containerRef} className={cn("relative w-full max-w-sm pointer-events-auto", className)}>
       <div className="relative group">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={18} />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Chercher une adresse..."
-          className="pl-9 pr-20 sketch-border bg-background border-foreground/10 focus-visible:ring-forest h-10 text-xs shadow-sm text-foreground"
+          placeholder="Search French address..."
+          className="pl-10 pr-10 sketch-border bg-background border-2 border-foreground/10 focus-visible:ring-forest h-11"
         />
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-          {isLoading ? (
-            <Loader2 className="animate-spin text-forest" size={14} />
-          ) : (
-            <>
-              {query && (
-                <button onClick={() => { setQuery(''); setResults([]); }} className="text-muted-foreground hover:text-foreground p-1">
-                  <X size={14} />
-                </button>
-              )}
-              <button
-                onClick={handleCurrentLocation}
-                className="text-forest hover:bg-forest/5 p-1 rounded-md transition-colors"
-                title="Ma position"
-              >
-                <Navigation size={14} />
-              </button>
-            </>
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+          {isLoading && <Loader2 className="animate-spin text-forest" size={16} />}
+          {query && !isLoading && (
+            <button onClick={() => setQuery('')} className="text-muted-foreground hover:text-foreground">
+              <X size={16} />
+            </button>
           )}
         </div>
       </div>
       <AnimatePresence>
         {isOpen && results.length > 0 && (
           <motion.div
-            initial={{ opacity: 0, y: -5 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -5 }}
-            className="absolute top-full left-0 right-0 mt-2 bg-background sketch-border shadow-xl z-[95] overflow-hidden border-2 border-foreground/5 max-h-[50vh] overflow-y-auto"
+            exit={{ opacity: 0, y: -10 }}
+            className="absolute top-full left-0 right-0 mt-2 bg-background sketch-border shadow-xl z-50 overflow-hidden border-2 border-foreground/10"
           >
-            <ul className="py-1">
+            <ul className="py-2">
               {results.map((res) => (
                 <li
                   key={res.place_id}
                   onClick={() => handleSelect(res)}
-                  className="px-3 py-2.5 hover:bg-forest/5 cursor-pointer flex items-start gap-2.5 transition-colors border-b border-foreground/5 last:border-0"
+                  className="px-4 py-3 hover:bg-forest/5 cursor-pointer flex items-start gap-3 transition-colors group"
                 >
-                  <MapPin className="text-forest mt-0.5 shrink-0" size={14} />
-                  <span className="text-[11px] font-medium leading-tight line-clamp-2 text-foreground">{res.display_name}</span>
+                  <MapPin className="text-muted-foreground group-hover:text-forest mt-1 shrink-0" size={16} />
+                  <span className="text-sm font-medium leading-tight">{res.display_name}</span>
                 </li>
               ))}
             </ul>
