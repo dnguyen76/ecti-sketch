@@ -19,15 +19,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Project } from '@shared/types';
 import { toast } from 'sonner';
+
 export function HomePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [projectName, setProjectName] = React.useState('');
+
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api<{ items: Project[] }>('/api/projects').then(res => res.items),
   });
+
   const createMutation = useMutation({
     mutationFn: (name: string) => api<Project>('/api/projects', {
       method: 'POST',
@@ -39,7 +42,12 @@ export function HomePage() {
       navigate(`/editor/${newProject.id}`);
     },
     onError: (error: unknown) => toast.error(`Failed to create project: ${String(error)}`),
+    onSettled: () => {
+      setProjectName('');
+      setDialogOpen(false);
+    },
   });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api(`/api/projects/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
@@ -47,6 +55,7 @@ export function HomePage() {
       toast.success('Project deleted');
     },
   });
+
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
       <ThemeToggle />
@@ -128,8 +137,6 @@ export function HomePage() {
                   disabled={!projectName?.trim() || createMutation.isPending}
                   onClick={() => {
                     createMutation.mutate(projectName.trim());
-                    setProjectName('');
-                    setDialogOpen(false);
                   }}
                 >
                   {createMutation.isPending ? (
@@ -166,15 +173,15 @@ export function HomePage() {
                       whileHover={{ y: -5, rotate: idx % 2 === 0 ? 0.5 : -0.5 }}
                       className="group relative"
                     >
-                      <Card 
+                      <Card
                         className="sketch-card overflow-hidden cursor-pointer hover:border-forest/30 transition-colors h-full"
                         onClick={() => navigate(`/editor/${proj.id}`)}
                       >
                         <div className="aspect-video overflow-hidden -mx-6 -mt-6 mb-4 relative">
-                          <img 
-                            src={proj.thumbnail} 
-                            alt={proj.name} 
-                            className="w-full h-full object-cover filter sepia-[0.2] transition-transform group-hover:scale-105" 
+                          <img
+                            src={proj.thumbnail}
+                            alt={proj.name}
+                            className="w-full h-full object-cover filter sepia-[0.2] transition-transform group-hover:scale-105"
                           />
                           <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors" />
                         </div>
@@ -213,3 +220,4 @@ export function HomePage() {
     </div>
   );
 }
+//
