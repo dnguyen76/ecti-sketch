@@ -36,6 +36,7 @@ export function EditorPage() {
     showCadastre: false,
     cadastreOpacity: 0.5,
   });
+
   useEffect(() => {
     if (isMobile !== undefined) {
       setIsSidebarOpen(prev => isMobile ? prev : true);
@@ -47,6 +48,15 @@ export function EditorPage() {
     enabled: !!id,
     retry: 1
   });
+
+  useEffect(() => {
+    if (project) console.log('EditorPage loaded project.designData features:', project.designData?.features?.length || 0);
+  }, [project]);
+
+  useEffect(() => {
+    console.log('EditorPage features.length:', features.length);
+  }, [features.length]);
+
   const saveMutation = useMutation({
     mutationFn: (update: Partial<Project>) => api<Project>(`/api/projects/${id}`, {
       method: 'PUT',
@@ -65,6 +75,7 @@ export function EditorPage() {
   }, []);
   const handleSave = async () => {
     if (!id) return;
+    console.log('EditorPage pre-save features/designData:', features.length, serializeFeatures(features).features?.length || 0);
     saveMutation.mutate({ designData: serializeFeatures(features) });
   };
   const handleFinishProject = async () => {
@@ -82,6 +93,7 @@ export function EditorPage() {
     saveMutation.mutate({ catalog: newCatalog });
   };
   const handleExportCSV = () => {
+    console.log('EditorPage export features.length:', features.length);
     if (!features || features.length === 0) {
       toast.warning('Le canevas est vide.');
       return;

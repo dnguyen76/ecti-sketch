@@ -31,6 +31,7 @@ export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Po
 export function serializeFeatures(features: Feature[]): any {
   if (!features || features.length === 0) return { type: 'FeatureCollection', features: [] };
   const format = new GeoJSON();
+  console.log('serialize input len:', features?.length || 0);
   return format.writeFeaturesObject(features, {
     dataProjection: 'EPSG:4326',
     featureProjection: 'EPSG:3857',
@@ -43,10 +44,12 @@ export function deserializeFeatures(geojson: any): Feature[] {
   if (!geojson || (geojson.type === 'FeatureCollection' && (!geojson.features || geojson.features.length === 0))) return [];
   const format = new GeoJSON();
   try {
-    return format.readFeatures(geojson, {
+    const features = format.readFeatures(geojson, {
       dataProjection: 'EPSG:4326',
       featureProjection: 'EPSG:3857',
     }) as Feature[];
+    console.log('deserialize success input/output len:', geojson?.features?.length || 0, features.length);
+    return features;
   } catch (err) {
     console.error('Failed to deserialize features:', err);
     return [];

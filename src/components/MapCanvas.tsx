@@ -31,6 +31,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const initialLoaded = useRef(false);
   const isMounted = useRef(true);
+  const activeCatalogItemRef = useRef<CatalogItem | null>(null);
   useEffect(() => {
     isMounted.current = true;
     return () => { isMounted.current = false; };
@@ -43,6 +44,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   useEffect(() => {
     if (vectorSource.current && !initialLoaded.current) {
       const features = deserializeFeatures(initialData);
+      console.log('MapCanvas post-load deserialized features:', features.length);
       vectorSource.current.clear();
       if (features.length > 0) {
         vectorSource.current.addFeatures(features);
@@ -96,6 +98,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
+
+  useEffect(() => {
+    activeCatalogItemRef.current = activeCatalogItem;
+  }, [activeCatalogItem]);
+
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
@@ -106,20 +113,21 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     toRemove.forEach(i => map.removeInteraction(i));
     const snap = new Snap({ source: vectorSource.current });
     if (activeTool === 'draw') {
-      const type = activeCatalogItem ? getGeometryTypeForItem(activeCatalogItem.category) : 'Polygon';
+      const type = activeCatalogItemRef.current ? getGeometryTypeForItem(activeCatalogItemRef.current.category) : 'Polygon';
       const draw = new Draw({ source: vectorSource.current, type: type as any });
       const drawEndHandler = (event: any) => {
-        if (activeCatalogItem) {
+        if (activeCatalogItemRef.current) {
           event.feature.setProperties({
-            id: activeCatalogItem.id,
-            name: activeCatalogItem.name,
-            category: activeCatalogItem.category,
-            icon: activeCatalogItem.icon,
-            price: activeCatalogItem.price,
-            tags: activeCatalogItem.tags,
-            description: activeCatalogItem.description
+            id: activeCatalogItemRef.current!.id,
+            name: activeCatalogItemRef.current!.name,
+            category: activeCatalogItemRef.current!.category,
+            icon: activeCatalogItemRef.current!.icon,
+            price: activeCatalogItemRef.current!.price,
+            tags: activeCatalogItemRef.current!.tags,
+            description: activeCatalogItemRef.current!.description
           });
         }
+        console.log('MapCanvas post-draw triggerChange features:', vectorSource.current.getFeatures().length);
         setTimeout(triggerChange, 50);
       };
       map.addInteraction(draw);
@@ -176,7 +184,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(select);
       };
     }
-  }, [activeTool, triggerChange, activeCatalogItem]);
+  }, [activeTool, triggerChange]);
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
     const vectorLayer = new VectorLayer({
