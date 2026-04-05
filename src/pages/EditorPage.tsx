@@ -85,7 +85,7 @@ export function EditorPage() {
   );
   return (
     <div className="relative h-screen w-full flex flex-col overflow-hidden bg-background">
-      <header className="absolute top-4 left-4 right-4 z-30 flex justify-between items-center pointer-events-none gap-2">
+      <header className="absolute top-4 left-4 right-4 z-[50] flex justify-between items-center pointer-events-none gap-2">
         <div className="flex gap-2 pointer-events-auto items-center flex-1 max-w-xl">
           <Button
             variant="outline"
