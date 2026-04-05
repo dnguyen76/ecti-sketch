@@ -4,10 +4,13 @@ import { Feature } from 'ol';
 import { getArea, toLonLat } from '../utils';
 import type { CatalogItem, CatalogCategory } from '@shared/types';
 import { MOCK_CATALOG } from '@shared/mock-data';
+/**
+ * Generates a branded CSV export for ECTI-Sketch projects.
+ */
 export function generateProjectCSV(features: Feature[]): string {
   const headers = [
-    'ID', 'Nom', 'Catégorie', 'Prix (€)', 'Icône',
-    'Type Géo', 'Longitude', 'Latitude', 'Surface (m2)', 'Tags', 'Description'
+    'ECTI_ID', 'Nom_Element', 'Categorie', 'Prix_Unitaire_HT_Eur', 'Icone',
+    'Type_Geometrie', 'Longitude', 'Latitude', 'Surface_M2', 'Etiquettes', 'Description'
   ];
   const rows = features.map(f => {
     const props = f.getProperties();
@@ -41,6 +44,8 @@ export function generateProjectCSV(features: Feature[]): string {
     ];
   });
   const csvContent = [
+    // Branded header comment
+    `# Export genere par ECTI-Sketch - Design Paysager`,
     headers.join(','),
     ...rows.map(row => row.map(cell => {
       const safeVal = String(cell).replace(/"/g, '""');
@@ -49,6 +54,9 @@ export function generateProjectCSV(features: Feature[]): string {
   ].join('\n');
   return csvContent;
 }
+/**
+ * Parses an Excel catalog file for ECTI-Sketch.
+ */
 export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
   const data = await file.arrayBuffer();
   const workbook = XLSX.read(data);
@@ -77,9 +85,12 @@ export async function parseCatalogExcel(file: File): Promise<CatalogItem[]> {
       });
     });
   });
-  if (items.length === 0) throw new Error('Aucun élément valide.');
+  if (items.length === 0) throw new Error('Aucun élément ECTI valide trouvé dans le fichier.');
   return items;
 }
+/**
+ * Generates the sample ECTI-Sketch professional catalog template.
+ */
 export function generateSampleCatalogExcel(): Blob {
   const workbook = XLSX.utils.book_new();
   const sheets: Record<string, any[]> = {

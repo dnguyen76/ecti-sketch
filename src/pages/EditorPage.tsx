@@ -36,7 +36,6 @@ export function EditorPage() {
     showCadastre: false,
     cadastreOpacity: 0.5,
   });
-
   useEffect(() => {
     if (isMobile !== undefined) {
       setIsSidebarOpen(prev => isMobile ? prev : true);
@@ -48,15 +47,6 @@ export function EditorPage() {
     enabled: !!id,
     retry: 1
   });
-
-  useEffect(() => {
-    if (project) console.log('EditorPage loaded project.designData features:', project.designData?.features?.length || 0);
-  }, [project]);
-
-  useEffect(() => {
-    console.log('EditorPage features.length:', features.length);
-  }, [features.length]);
-
   const saveMutation = useMutation({
     mutationFn: (update: Partial<Project>) => api<Project>(`/api/projects/${id}`, {
       method: 'PUT',
@@ -68,24 +58,23 @@ export function EditorPage() {
       setShowSaveIndicator(true);
       setTimeout(() => setShowSaveIndicator(false), 2000);
     },
-    onError: () => toast.error('Échec de la sauvegarde automatique.')
+    onError: () => toast.error('Échec de la sauvegarde ECTI-Sketch.')
   });
   const handleFeaturesChange = useCallback((newFeatures: any[]) => {
     setFeatures([...newFeatures]);
   }, []);
   const handleSave = async () => {
     if (!id) return;
-    console.log('EditorPage pre-save features/designData:', features.length, serializeFeatures(features).features?.length || 0);
     saveMutation.mutate({ designData: serializeFeatures(features) });
   };
   const handleFinishProject = async () => {
     if (!id) return;
     try {
       await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
-      toast.success('Design sauvegardé.');
+      toast.success('Design ECTI-Sketch sauvegardé avec succès.');
       navigate('/');
     } catch (err) {
-      toast.error('Erreur lors de la clôture.');
+      toast.error('Erreur lors de la clôture du projet.');
     }
   };
   const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
@@ -93,7 +82,6 @@ export function EditorPage() {
     saveMutation.mutate({ catalog: newCatalog });
   };
   const handleExportCSV = () => {
-    console.log('EditorPage export features.length:', features.length);
     if (!features || features.length === 0) {
       toast.warning('Le canevas est vide.');
       return;
@@ -104,14 +92,14 @@ export function EditorPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `terrasketch-${project?.name || id}.csv`);
+      link.setAttribute('download', `ecti-sketch-${project?.name || id}.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success('Rapport exporté.');
+      toast.success('Rapport ECTI-Sketch exporté.');
     } catch (err) {
-      toast.error('Erreur d\'export.');
+      toast.error('Erreur d\'export du rapport.');
     }
   };
   const tools = [
@@ -136,14 +124,14 @@ export function EditorPage() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4">
         <Loader2 className="animate-spin text-forest mx-auto" size={60} />
-        <p className="font-display text-2xl text-forest animate-pulse">Ouverture du studio...</p>
+        <p className="font-display text-2xl text-forest animate-pulse">Ouverture du studio ECTI-Sketch...</p>
       </div>
     </div>
   );
   if (error || !project) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4 p-8 sketch-card border-destructive/20">
-        <p className="font-display text-2xl text-destructive">Projet introuvable</p>
+        <p className="font-display text-2xl text-destructive">Projet ECTI-Sketch introuvable</p>
         <Button variant="outline" className="sketch-border" onClick={() => navigate('/')}>
           Retour
         </Button>

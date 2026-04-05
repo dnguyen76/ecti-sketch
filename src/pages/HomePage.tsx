@@ -35,10 +35,10 @@ export function HomePage() {
     }),
     onSuccess: async (newProject: Project) => {
       await queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success('Projet créé avec le catalogue professionnel !');
+      toast.success('Projet ECTI-Sketch créé avec succès !');
       navigate(`/editor/${newProject.id}`);
     },
-    onError: (error: unknown) => toast.error(`Échec: ${String(error)}`),
+    onError: (error: unknown) => toast.error(`Échec de création: ${String(error)}`),
     onSettled: () => {
       setProjectName('');
       setDialogOpen(false);
@@ -48,7 +48,7 @@ export function HomePage() {
     mutationFn: (id: string) => api(`/api/projects/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success('Projet supprimé');
+      toast.success('Projet supprimé du carnet');
     },
   });
   return (
@@ -64,7 +64,7 @@ export function HomePage() {
         <div className="py-12 md:py-20 lg:py-24 space-y-16">
           <section className="text-center space-y-6">
             <h1 className="animate-in fade-in-20 slide-in-from-top-12 duration-1000 text-6xl md:text-8xl text-sketch-heading text-forest">
-              TerraSketch
+              ECTI-Sketch
             </h1>
             <p className="animate-in fade-in-10 slide-in-from-top-8 duration-1000 delay-200 text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto italic">
               Précision artisanale pour l'architecte paysagiste moderne.
@@ -85,14 +85,14 @@ export function HomePage() {
               </Button>
               <div className="flex items-center gap-2 text-xs font-bold text-forest uppercase tracking-widest opacity-70">
                 <Sparkles size={14} className="text-sun" />
-                <span>Inclus 80+ éléments professionnels</span>
+                <span>Inclus 80+ éléments professionnels ECTI</span>
               </div>
             </div>
           </section>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogContent className="sketch-border">
               <DialogHeader>
-                <DialogTitle className="font-display text-2xl text-forest">Démarrer un projet</DialogTitle>
+                <DialogTitle className="font-display text-2xl text-forest">Démarrer un projet ECTI-Sketch</DialogTitle>
                 <DialogDescription className="italic">
                   Votre espace sera initialisé avec le catalogue complet "Dessiner Jardin Pro".
                 </DialogDescription>
@@ -127,7 +127,7 @@ export function HomePage() {
             <div className="flex items-center justify-between border-b-2 border-foreground/5 pb-2">
               <h2 className="text-3xl text-sketch-heading flex items-center gap-2">
                 <History className="text-earth" />
-                Carnet de Croquis
+                Carnet de Croquis ECTI
               </h2>
             </div>
             {isLoading ? (
@@ -156,7 +156,7 @@ export function HomePage() {
                         />
                         <div className="absolute top-2 left-2 bg-forest text-white text-[8px] font-bold uppercase tracking-widest px-2 py-1 rounded sketch-border flex items-center gap-1 shadow-lg">
                           <Sparkles size={10} className="text-sun" />
-                          Pro Library
+                          ECTI PRO
                         </div>
                       </div>
                       <CardHeader className="p-0">
@@ -172,7 +172,7 @@ export function HomePage() {
                       className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 hover:bg-destructive hover:text-white"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (confirm('Supprimer ce croquis ?')) deleteMutation.mutate(proj.id);
+                        if (confirm('Supprimer ce croquis ECTI-Sketch ?')) deleteMutation.mutate(proj.id);
                       }}
                     >
                       <Trash2 size={16} />
@@ -181,7 +181,7 @@ export function HomePage() {
                 ))}
                 {projects?.length === 0 && (
                   <div className="col-span-full text-center py-20 border-2 border-dashed sketch-border opacity-50 bg-muted/5">
-                    <p className="font-display text-2xl text-forest">Le canevas est vierge...</p>
+                    <p className="font-display text-2xl text-forest">Le canevas ECTI-Sketch est vierge...</p>
                     <p className="text-muted-foreground mt-2 italic">Commencez votre premier design pour remplir ce carnet.</p>
                   </div>
                 )}

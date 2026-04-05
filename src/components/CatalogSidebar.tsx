@@ -45,7 +45,7 @@ export function CatalogSidebar({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const currentCatalog = projectCatalog && projectCatalog.length > 0 ? projectCatalog : MOCK_CATALOG;
   const filteredItems = currentCatalog.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase()) || 
+    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase()) ||
                          item.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
     const matchesTab = catalogFilter === 'all' || item.category === catalogFilter;
     return matchesSearch && matchesTab;
@@ -56,9 +56,9 @@ export function CatalogSidebar({
     try {
       const items = await parseCatalogExcel(file);
       onCatalogUpdate?.(items);
-      toast.success(`${items.length} éléments importés.`);
+      toast.success(`${items.length} éléments ECTI importés.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Erreur lors de l\'import');
+      toast.error(err instanceof Error ? err.message : 'Erreur lors de l\'import du catalogue');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -69,16 +69,16 @@ export function CatalogSidebar({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `terrasketch-catalogue-pro.xlsx`;
+      a.download = `ecti-sketch-catalogue-pro.xlsx`;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }, 500);
-      toast.success("Catalogue Pro exporté !");
+      toast.success("Catalogue Pro ECTI exporté !");
     } catch (err) {
-      toast.error("Erreur de génération.");
+      toast.error("Erreur de génération du catalogue.");
     }
   };
   if (!isOpen) return null;
@@ -91,7 +91,7 @@ export function CatalogSidebar({
       className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-5 gap-5 shadow-2xl lg:relative lg:translate-x-0 overflow-hidden"
     >
       <div className="flex items-center justify-between lg:hidden">
-        <h3 className="font-display text-forest text-lg">Studio Design</h3>
+        <h3 className="font-display text-forest text-lg">Studio ECTI</h3>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fermer">
           <X className="h-5 w-5" />
         </Button>
@@ -119,7 +119,7 @@ export function CatalogSidebar({
                       onClick={handleDownloadSample}
                     >
                       <Sparkles size={14} className="text-sun opacity-80 group-hover:opacity-100" />
-                      <span>Modèle Pro (80+ Items)</span>
+                      <span>Modèle ECTI Pro</span>
                       <motion.div
                         className="absolute inset-0 bg-white/5"
                         animate={{ x: ['-100%', '200%'] }}
@@ -128,7 +128,7 @@ export function CatalogSidebar({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Catalogue professionnel (80+ éléments)</p>
+                    <p>Catalogue professionnel ECTI (80+ éléments)</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -210,8 +210,8 @@ export function CatalogSidebar({
                 <div className="text-center py-12 px-4 border-2 border-dashed sketch-border opacity-60 bg-muted/5 space-y-4">
                   <FileSpreadsheet className="mx-auto text-muted-foreground/40" size={48} />
                   <div className="space-y-1">
-                    <p className="text-sm font-display text-forest">Le terrain est vide...</p>
-                    <p className="text-[10px] text-muted-foreground italic">Essayez une autre recherche ou téléchargez le modèle pro.</p>
+                    <p className="text-sm font-display text-forest">Le terrain ECTI est vide...</p>
+                    <p className="text-[10px] text-muted-foreground italic">Essayez une autre recherche ou téléchargez le modèle ECTI Pro.</p>
                   </div>
                 </div>
               )}

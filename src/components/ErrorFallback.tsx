@@ -10,18 +10,18 @@ export interface ErrorFallbackProps {
   message?: string;
   statusMessage?: string;
 }
-export function ErrorFallback({ 
-  error, 
-  resetErrorBoundary, 
-  onRetry, 
-  onGoHome, 
-  title, 
+export function ErrorFallback({
+  error,
+  resetErrorBoundary,
+  onRetry,
+  onGoHome,
+  title,
   message,
-  statusMessage 
+  statusMessage
 }: ErrorFallbackProps) {
   const handleRetry = onRetry || resetErrorBoundary;
   const handleHome = onGoHome || (() => { window.location.href = '/'; });
-  const displayMessage = message || (error as any)?.message || (error as any)?.statusText || "Une erreur inattendue est survenue dans le paysage.";
+  const displayMessage = message || (error as any)?.message || (error as any)?.statusText || "Une erreur inattendue est survenue dans le paysage ECTI-Sketch.";
   const displayTitle = title || "Oups! Terrains instables.";
   const displayStatus = statusMessage || (error as any)?.name || "";
   return (
@@ -39,7 +39,7 @@ export function ErrorFallback({
             <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{displayStatus}</p>
           )}
           <p className="text-muted-foreground italic">
-            Il semble que notre croquis ait pris un tournant inattendu.
+            Il semble que notre croquis ECTI ait pris un tournant inattendu.
           </p>
         </div>
         <div className="sketch-card bg-destructive/5 border-destructive/20 p-4 text-left overflow-hidden">
@@ -67,7 +67,7 @@ export function ErrorFallback({
           </Button>
         </div>
         <p className="text-[10px] text-muted-foreground uppercase tracking-widest pt-4">
-          TerraSketch Stabilization Module v1.2
+          ECTI-Sketch Module de Stabilisation v1.2.0
         </p>
       </div>
     </div>

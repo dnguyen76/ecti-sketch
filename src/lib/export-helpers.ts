@@ -1,5 +1,14 @@
 /**
- * Consolidated re-exports for landscape project utilities.
- * This file serves as the clean entry point for EditorPage and others.
+ * Consolidated named exports for ECTI-Sketch landscape project utilities.
+ * Resolves build-time 'exportTypes' issues by providing explicit named exports.
  */
-export * from './utils/export-helpers';
+import { 
+  generateProjectCSV, 
+  parseCatalogExcel, 
+  generateSampleCatalogExcel 
+} from './utils/export-helpers';
+export {
+  generateProjectCSV,
+  parseCatalogExcel,
+  generateSampleCatalogExcel
+};

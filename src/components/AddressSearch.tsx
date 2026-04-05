@@ -36,9 +36,13 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
       abortControllerRef.current = controller;
       try {
         const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal
+          signal: controller.signal,
+          headers: {
+            // Identified User-Agent for Nominatim polite usage via backend proxy
+            'X-ECTI-Client': 'ECTI-Sketch-App/1.0'
+          }
         });
-        if (!response.ok) throw new Error('Geocoding service error');
+        if (!response.ok) throw new Error('Service de localisation indisponible');
         const data = await response.json();
         if (Array.isArray(data)) {
           setResults(data);
@@ -46,8 +50,7 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
         }
       } catch (error: any) {
         if (error.name === 'AbortError') return;
-        toast.error('Localisation indisponible');
-        console.error('Search error:', error);
+        console.error('ECTI-Sketch Search error:', error);
       } finally {
         setIsLoading(false);
       }
@@ -65,18 +68,18 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
   };
   const handleCurrentLocation = () => {
     if (!navigator.geolocation) {
-      toast.error('Géolocalisation non supportée');
+      toast.error('Géolocalisation non supportée par votre navigateur');
       return;
     }
     setIsLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        onSelect([pos.coords.longitude, pos.coords.latitude], 'Ma Position');
-        setQuery('Ma Position');
+        onSelect([pos.coords.longitude, pos.coords.latitude], 'Ma Position Actuelle');
+        setQuery('Ma Position Actuelle');
         setIsLoading(false);
       },
       () => {
-        toast.error('Position inaccessible');
+        toast.error('Accès à la position refusé');
         setIsLoading(false);
       }
     );
