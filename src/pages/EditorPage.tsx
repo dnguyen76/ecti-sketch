@@ -86,32 +86,13 @@ export function EditorPage() {
     try {
       // 1. Force save first to ensure server has latest designData with injected metadata
       await handleSave();
-      // 2. Raw fetch for blob download
-      const rawRes = await fetch('/api/export', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId: id })
-      });
-      console.log('[EXPORT] status:', rawRes.status, 'disp:', rawRes.headers.get('content-disposition'), 'len:', rawRes.headers.get('content-length'));
-      if (!rawRes.ok) {
-        const errText = await rawRes.text();
-        throw new Error(errText || 'Export failed');
-      }
-      const blob = await rawRes.blob();
-      const filename = `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/gi, '')}.csv`;
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.rel = 'noopener';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 100);
-      console.log('[EXPORT] Download confirmed, filename:', filename, 'blob size:', blob.size);
+      // 2. Server-handled download via GET
+      const url = `/api/export?projectId=${id}`;
+      console.log('[EXPORT] Download initiated via window.open for', id);
+      window.open(url, '_blank');
       toast.success('Rapport ECTI-Sketch exporté avec succès.', { id: exportToast });
     } catch (err) {
-      console.error('Export fetch failed:', err);
+      console.error('Export failed:', err);
       toast.error('Erreur technique lors de l\'export du rapport.', { id: exportToast });
     }
   };

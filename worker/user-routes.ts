@@ -44,9 +44,9 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     return ok(c, { id, deleted: await ProjectEntity.delete(c.env, id) });
   });
   // SECURE SERVER-SIDE EXPORT
-  app.post('/api/export', async (c) => {
-    const { projectId } = await c.req.json() as { projectId: string };
-    if (!projectId) return bad(c, 'Project ID required');
+  app.get('/api/export', async (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId || !isStr(projectId)) return bad(c, 'Project ID required');
     const entity = new ProjectEntity(c.env, projectId);
     if (!await entity.exists()) return notFound(c, 'Project not found');
     const project = await entity.getState();
