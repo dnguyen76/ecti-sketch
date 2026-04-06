@@ -1,6 +1,6 @@
 # Cloudflare Workers React Template
 
-[![Deploy to Cloudflare][cloudflarebutton]]
+[![Deploy to Cloudflare][![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dnguyen76/ecti-sketch)]
 
 A production-ready full-stack template for building scalable applications with Cloudflare Workers, Durable Objects, and React. Features a type-safe API for managing users and chat boards with real-time messaging, powered by a single Durable Object namespace for efficient storage and indexing.
 
@@ -98,7 +98,7 @@ Test with `curl` or frontend integration via `api()` helper.
 
    Deploys Worker + static assets to Cloudflare Pages/Workers Sites.
 
-[![Deploy to Cloudflare][cloudflarebutton]]
+[![Deploy to Cloudflare][![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dnguyen76/ecti-sketch)]
 
 **Bindings**: Auto-configured `GlobalDurableObject` namespace via `wrangler.jsonc`.
 
