@@ -120,7 +120,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const subdomain = ['a', 'b', 'c'][Math.floor(Math.random() * 3)];
     const tileUrl = `https://${subdomain}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
     try {
-      const res = await fetch(tileUrl);
+      const res = await fetch(tileUrl, { headers: { 'User-Agent': 'ECTI-Sketch-App/1.0' } });
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' } });
     } catch {
       return new Response(null, { status: 404 });
@@ -130,7 +130,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const { z, x, y } = c.req.param();
     const geopfUrl = `https://wmts.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
     try {
-      const res = await fetch(geopfUrl);
+      const res = await fetch(geopfUrl, { headers: { 'User-Agent': 'ECTI-Sketch-App/1.0' } });
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*' } });
     } catch {
       return new Response(null, { status: 404 });
@@ -140,7 +140,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const queryString = new URLSearchParams(c.req.query()).toString();
     const geopfUrl = `https://data.geopf.fr/wms-v/wms?${queryString}`;
     try {
-      const res = await fetch(geopfUrl);
+      const res = await fetch(geopfUrl, { headers: { 'User-Agent': 'ECTI-Sketch-App/1.0' } });
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' } });
     } catch {
       return new Response(null, { status: 404 });
