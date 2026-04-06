@@ -78,7 +78,7 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add ol@^10.2.1 xlsx@^0.18.5",
+    "bun add ol@^10.2.1 xlsx@^0.18.5 lucide-react framer-motion",
     "bun add xlsx@^0.18.5",
     "bun add ol xlsx lucide-react framer-motion",
     "bun add xlsx",
