@@ -74,8 +74,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     ) || features[0];
     refLon = nwFeature.properties?._ecti_centroid?.[0] || 0;
     refLat = nwFeature.properties?._ecti_centroid?.[1] || 0;
-    const totalWidth = maxX - minX;
-    const totalHeight = maxY - minY;
+    const totalWidth = isFinite(maxX - minX) ? maxX - minX : 0;
+    const totalHeight = isFinite(maxY - minY) ? maxY - minY : 0;
     // French Headers
     const headers = [
       'ID_ECTI', 'Nom', 'Catégorie', 'Prix_Unitaire_HT_Eur', 'Icône',
@@ -131,42 +131,93 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     return new Response(csvContent, { status: 200, headers: responseHeaders });
   });
   // TILE PROXY ROUTES
-  app.get('/proxy/tiles/osm/:z/:x/:y.png', async (c) => {
-    const { z, x, y } = c.req.param();
+  app.get('/proxy/tiles/osm/:z/:x/:y/:ext', async (c) => {
+    const { z, x, y, ext } = c.req.param();
+    if (ext !== 'png') return c.notFound();
     const subdomains = ['a', 'b', 'c'];
     const subdomain = subdomains[Math.floor(Math.random() * subdomains.length)];
     const tileUrl = `https://${subdomain}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
-    const res = await fetch(tileUrl);
-    const headers = new Headers([...res.headers.entries()]);
-    headers.set('Access-Control-Allow-Origin', '*');
-    return new Response(res.body, { 
-      status: res.status, 
-      headers 
-    });
+    try {
+      console.log('Fetching tile from:', tileUrl);
+      const res = await fetch(tileUrl);
+      const headers = new Headers();
+      res.headers.forEach((value, key) => headers.append(key, value));
+      headers.set('Access-Control-Allow-Origin', '*');
+      return new Response(res.body, {
+        status: res.status,
+        headers
+      });
+    } catch(e) {
+      console.error('Tile proxy failed for', tileUrl, e);
+      const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
+      return new Response(transparentPng, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Access-Control-Allow-Origin': '*'
+        }
+      });
+    }
   });
 
-  app.get('/proxy/tiles/ortho/:z/:x/:y.jpeg', async (c) => {
-    const { z, x, y } = c.req.param();
+  app.get('/proxy/tiles/ortho/:z/:x/:y/:ext', async (c) => {
+    const { z, x, y, ext } = c.req.param();
+    if (ext !== 'jpeg') return c.notFound();
     const geopfUrl = `https://wmts.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
-    const res = await fetch(geopfUrl);
-    const headers = new Headers([...res.headers.entries()]);
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Content-Type', 'image/jpeg');
-    return new Response(res.body, { 
-      status: res.status, 
-      headers 
-    });
+    try {
+      console.log('Fetching ortho tile from:', geopfUrl);
+      const res = await fetch(geopfUrl);
+      const headers = new Headers();
+      res.headers.forEach((value, key) => headers.append(key, value));
+      headers.set('Access-Control-Allow-Origin', '*');
+      headers.set('Content-Type', 'image/jpeg');
+      return new Response(res.body, {
+        status: res.status,
+        headers
+      });
+    } catch(e) {
+      console.error('Ortho tile proxy failed for', geopfUrl, e);
+      const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
+      return new Response(transparentPng, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Access-Control-Allow-Origin': '*'
+        }
+      });
+    }
   });
 
   app.get('/proxy/wms/cadastre', async (c) => {
-    const geopfUrl = `https://data.geopf.fr/wms-v/wms?${c.req.queryString}`;
-    const res = await fetch(geopfUrl);
-    const headers = new Headers([...res.headers.entries()]);
-    headers.set('Access-Control-Allow-Origin', '*');
-    return new Response(res.body, { 
-      status: res.status, 
-      headers 
-    });
+    const queryParams = new URLSearchParams();
+    for (const [k, vs] of Object.entries(c.req.query())) {
+      for (const v of vs) {
+        queryParams.append(k, v);
+      }
+    }
+    const queryString = queryParams.toString();
+    const geopfUrl = `https://data.geopf.fr/wms-v/wms?${queryString}`;
+    try {
+      console.log('Fetching cadastre WMS from:', geopfUrl);
+      const res = await fetch(geopfUrl);
+      const headers = new Headers();
+      res.headers.forEach((value, key) => headers.append(key, value));
+      headers.set('Access-Control-Allow-Origin', '*');
+      return new Response(res.body, {
+        status: res.status,
+        headers
+      });
+    } catch(e) {
+      console.error('Cadastre WMS proxy failed for', geopfUrl, e);
+      const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
+      return new Response(transparentPng, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Access-Control-Allow-Origin': '*'
+        }
+      });
+    }
   });
 
   // GEOCODING
