@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useCallback, useMemo } from 'react';
 import 'ol/ol.css';
 import { Map, View, Feature } from 'ol';
-import OSM from 'ol/source/OSM';
+
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import TileLayer from 'ol/layer/Tile';
@@ -82,7 +82,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {
-      const source = layerSettings.baseLayer === 'ign-ortho' ? getLayerSource('ign-ortho') : new OSM();
+      const source = getLayerSource(layerSettings.baseLayer);
       if (source) baseLayerRef.current.setSource(source as any);
     }
     if (cadastreLayerRef.current) {
@@ -103,8 +103,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       const pin = new Feature({ geometry: new Point(coords), name: targetLocation.name });
       pin.setStyle(new Style({
         image: new Icon({
-          src: 'https://cdn-icons-png.flaticon.com/512/684/684908.png',
-          scale: 0.05,
+          src: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath fill="%23ff6b6b" d="M12 2C8.13 2 5 5.13 5 9c0 4.17 4.42 9.92 6.24 12.11l.84.84.84-.84C15.58 14.92 20 10.17 20 9c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/%3E%3Ccircle fill="%23fff" cx="12" cy="9" r="2"/%3E%3C/svg%3E',
+          scale: 0.08,
           anchor: [0.5, 1]
         })
       }));
@@ -265,7 +265,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     });
     vectorLayer.set('name', 'main-vector');
 
-    baseLayerRef.current = new TileLayer({ source: new OSM() });
+    baseLayerRef.current = new TileLayer({ source: getLayerSource('osm') as any });
     cadastreLayerRef.current = new TileLayer({ visible: false, opacity: 0.5 });
 
     const map = new Map({

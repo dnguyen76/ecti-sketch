@@ -122,16 +122,22 @@ export const LAYER_SOURCES = {
   }
 };
 export function getLayerSource(layerId: string) {
+  if (layerId === 'osm') {
+    return new XYZ({
+      url: '/proxy/tiles/osm/{z}/{x}/{y}.png',
+      attributions: LAYER_SOURCES.OSM.attribution,
+    });
+  }
   if (layerId === 'ign-ortho') {
     return new XYZ({
-      url: LAYER_SOURCES.IGN_ORTHO.url,
+      url: '/proxy/tiles/ortho/{z}/{x}/{y}.jpeg',
       attributions: LAYER_SOURCES.IGN_ORTHO.attribution,
       maxZoom: 19,
     });
   }
   if (layerId === 'cadastre') {
     return new TileWMS({
-      url: LAYER_SOURCES.CADASTRE.url,
+      url: '/proxy/wms/cadastre',
       params: LAYER_SOURCES.CADASTRE.params,
       attributions: LAYER_SOURCES.CADASTRE.attribution,
     });

@@ -130,6 +130,45 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     });
     return new Response(csvContent, { status: 200, headers: responseHeaders });
   });
+  // TILE PROXY ROUTES
+  app.get('/proxy/tiles/osm/:z/:x/:y.png', async (c) => {
+    const { z, x, y } = c.req.param();
+    const subdomains = ['a', 'b', 'c'];
+    const subdomain = subdomains[Math.floor(Math.random() * subdomains.length)];
+    const tileUrl = `https://${subdomain}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
+    const res = await fetch(tileUrl);
+    const headers = new Headers([...res.headers.entries()]);
+    headers.set('Access-Control-Allow-Origin', '*');
+    return new Response(res.body, { 
+      status: res.status, 
+      headers 
+    });
+  });
+
+  app.get('/proxy/tiles/ortho/:z/:x/:y.jpeg', async (c) => {
+    const { z, x, y } = c.req.param();
+    const geopfUrl = `https://wmts.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
+    const res = await fetch(geopfUrl);
+    const headers = new Headers([...res.headers.entries()]);
+    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Content-Type', 'image/jpeg');
+    return new Response(res.body, { 
+      status: res.status, 
+      headers 
+    });
+  });
+
+  app.get('/proxy/wms/cadastre', async (c) => {
+    const geopfUrl = `https://data.geopf.fr/wms-v/wms?${c.req.queryString}`;
+    const res = await fetch(geopfUrl);
+    const headers = new Headers([...res.headers.entries()]);
+    headers.set('Access-Control-Allow-Origin', '*');
+    return new Response(res.body, { 
+      status: res.status, 
+      headers 
+    });
+  });
+
   // GEOCODING
   app.get('/api/geocode', async (c) => {
     const q = c.req.query('q');
