@@ -10,7 +10,7 @@ import { cn, serializeFeatures } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { Project, CatalogItem, ExportResponse } from '@shared/types';
+import type { Project, CatalogItem } from '@shared/types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { motion, AnimatePresence } from 'framer-motion';
 export interface LayerSettings {
@@ -86,20 +86,29 @@ export function EditorPage() {
     try {
       // 1. Force save first to ensure server has latest designData with injected metadata
       await handleSave();
-      // 2. Call secure server-side export endpoint
-      const response = await api<ExportResponse>('/api/export', {
+      // 2. Raw fetch for blob download
+      const rawRes = await fetch('/api/export', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId: id })
       });
-      // 3. Direct data: URL download (CSP-safe)
-      console.log('Export success - status: 200, filename:', response.filename, 'base64 size:', response.base64.length, 'download initiated');
-      const dataUrl = `data:text/csv;charset=utf-8;base64,${response.base64}`;
+      console.log('[EXPORT] status:', rawRes.status, 'disp:', rawRes.headers.get('content-disposition'), 'len:', rawRes.headers.get('content-length'));
+      if (!rawRes.ok) {
+        const errText = await rawRes.text();
+        throw new Error(errText || 'Export failed');
+      }
+      const blob = await rawRes.blob();
+      const filename = `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/gi, '')}.csv`;
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = dataUrl;
-      link.download = response.filename;
+      link.href = url;
+      link.download = filename;
+      link.rel = 'noopener';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 100);
+      console.log('[EXPORT] Download confirmed, filename:', filename, 'blob size:', blob.size);
       toast.success('Rapport ECTI-Sketch exporté avec succès.', { id: exportToast });
     } catch (err) {
       console.error('Export fetch failed:', err);

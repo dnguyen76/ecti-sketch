@@ -32,7 +32,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const isMounted = useRef(true);
 
-  const DEFAULT_FRANCE_EXTENT = useMemo(() => [-800000, 5100000, 1400000, 7300000] as const, []);
+  
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
   useEffect(() => {
     isMounted.current = true;
@@ -60,7 +60,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
             maxZoom: 20
           });
         } else {
-          view.fit(DEFAULT_FRANCE_EXTENT, {
+          view.fit([-800000, 5100000, 1400000, 7300000], {
             padding: [100, 100, 100, 100],
             duration: 1000,
             maxZoom: 14
@@ -69,7 +69,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
       triggerChange();
     }
-  }, [initialData, triggerChange, DEFAULT_FRANCE_EXTENT]);
+  }, [initialData, triggerChange]);
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {

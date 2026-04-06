@@ -86,14 +86,13 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         return `"${safeVal}"`;
       }).join(','))
     ].join('\n');
-    // Audit log
-    console.warn(`[EXPORT] Project: ${project.name}, Features: ${features.length}`);
-    // Base64 encode for secure transfer in JSON
-    const base64 = btoa(encodeURIComponent(csvContent).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode(parseInt(p1, 16))));
-    return ok(c, {
-      base64,
-      filename: `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`
+    const filename = `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`;
+    const responseHeaders = new Headers({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`
     });
+    console.warn(`[EXPORT RAW CSV] Project "${project.name}" (${projectId}), Features: ${features.length}, size: ${csvContent.length}`);
+    return new Response(csvContent, { status: 200, headers: responseHeaders });
   });
   // GEOCODING
   app.get('/api/geocode', async (c) => {
