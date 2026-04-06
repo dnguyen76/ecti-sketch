@@ -37,16 +37,17 @@ export function EditorPage() {
     cadastreOpacity: 0.5,
   });
 
-  useEffect(() => { 
-    if (targetLocation) console.log('EditorPage: setTargetLocation to', targetLocation.name, targetLocation.coords); 
-    else console.log('EditorPage: setTargetLocation to null'); 
+  useEffect(() => {
+    if (targetLocation) console.log('EditorPage: setTargetLocation to', targetLocation.name, targetLocation.coords);
+    else console.log('EditorPage: setTargetLocation to null');
+    console.trace();
   }, [targetLocation]);
 
-  useEffect(() => { console.log('EditorPage: sidebarTab changed to', sidebarTab); }, [sidebarTab]);
+  useEffect(() => { console.log('EditorPage: sidebarTab changed to', sidebarTab); console.trace(); }, [sidebarTab]);
 
-  useEffect(() => { console.log('EditorPage: activeTool changed to', activeTool); }, [activeTool]);
+  useEffect(() => { console.log('EditorPage: activeTool changed to', activeTool); console.trace(); }, [activeTool]);
 
-  useEffect(() => { console.log('EditorPage: layerSettings changed', layerSettings.baseLayer, layerSettings.showCadastre); }, [layerSettings]);
+  useEffect(() => { console.log('EditorPage: layerSettings changed', layerSettings.baseLayer, layerSettings.showCadastre); console.trace(); }, [layerSettings]);
   useEffect(() => {
     if (isMobile !== undefined) {
       setIsSidebarOpen(prev => isMobile ? prev : true);
@@ -121,6 +122,7 @@ export function EditorPage() {
   ];
   const handleToolClick = (toolId: string) => {
     console.log('EditorPage: handleToolClick toolId=', toolId);
+    console.trace();
     if (toolId === 'layers') {
       setSidebarTab('layers');
       setIsSidebarOpen(true);
@@ -241,11 +243,12 @@ export function EditorPage() {
               onLayerSettingsChange={setLayerSettings}
               projectCatalog={project.catalog}
               onCatalogUpdate={handleCatalogUpdate}
-              onSelectItem={(item) => { 
-                console.log('EditorPage: onCatalogSelect item=', item.name); 
-                setSelectedCatalogItem(item); 
-                setActiveTool('draw'); 
-                if (isMobile) setIsSidebarOpen(false); 
+              onSelectItem={(item) => {
+                console.log('EditorPage: onCatalogSelect item=', item.name);
+                setSelectedCatalogItem(item);
+                console.trace();
+                setActiveTool('draw');
+                if (isMobile) setIsSidebarOpen(false);
               }}
               onClearSelection={() => setSelectedCatalogItem(null)}
               selectedItem={selectedCatalogItem}

@@ -96,7 +96,11 @@ export function CatalogSidebar({
           <X className="h-5 w-5" />
         </Button>
       </div>
-      <Tabs value={activeTab} onValueChange={(v) => onTabChange(v as any)} className="w-full">
+      <Tabs value={activeTab} onValueChange={(v) => {
+        onTabChange(v as any);
+        console.log('CatalogSidebar tab change to', v);
+        console.trace();
+      }} className="w-full">
         <TabsList className="grid grid-cols-2 bg-muted/30 p-1 sketch-border h-10">
           <TabsTrigger value="catalog" className="data-[state=active]:bg-forest data-[state=active]:text-white font-display text-[11px] uppercase tracking-wider transition-all">
             Catalogue
@@ -231,7 +235,11 @@ export function CatalogSidebar({
               ].map(base => (
                 <button
                   key={base.id}
-                  onClick={() => onLayerSettingsChange({ ...layerSettings, baseLayer: base.id as any })}
+                  onClick={() => {
+                    console.log('CatalogSidebar layers: set baseLayer to', base.id);
+                    console.trace();
+                    onLayerSettingsChange({ ...layerSettings, baseLayer: base.id as any });
+                  }}
                   className={cn(
                     "p-3 text-left sketch-border border-2 transition-all group",
                     layerSettings.baseLayer === base.id ? "border-forest bg-forest/5" : "border-transparent hover:bg-muted/30"
@@ -256,7 +264,11 @@ export function CatalogSidebar({
                 <Switch
                   id="cadastre-toggle"
                   checked={layerSettings.showCadastre}
-                  onCheckedChange={(v) => onLayerSettingsChange({ ...layerSettings, showCadastre: v })}
+                  onCheckedChange={(v) => {
+                    console.log('CatalogSidebar layers: set showCadastre to', v);
+                    console.trace();
+                    onLayerSettingsChange({ ...layerSettings, showCadastre: v });
+                  }}
                 />
               </div>
               <AnimatePresence>
@@ -275,7 +287,11 @@ export function CatalogSidebar({
                       value={[layerSettings.cadastreOpacity * 100]}
                       max={100}
                       step={5}
-                      onValueChange={(v) => onLayerSettingsChange({ ...layerSettings, cadastreOpacity: v[0] / 100 })}
+                      onValueChange={(v) => {
+                        console.log('CatalogSidebar layers: set cadastreOpacity to', v[0]/100);
+                        console.trace();
+                        onLayerSettingsChange({ ...layerSettings, cadastreOpacity: v[0] / 100 });
+                      }}
                     />
                   </motion.div>
                 )}

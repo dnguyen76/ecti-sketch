@@ -32,6 +32,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const initialLoaded = useRef(false);
   const isMounted = useRef(true);
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
+  const logViewChangeRef = useRef<((evt: any) => void) | null>(null);
+  const logSizeChangeRef = useRef<((evt: any) => void) | null>(null);
   useEffect(() => {
     isMounted.current = true;
     return () => { isMounted.current = false; };
@@ -49,6 +51,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       if (features.length > 0) {
         vectorSource.current.addFeatures(features);
         const extent = vectorSource.current.getExtent();
+        console.log('MapCanvas initialData fit triggered: extent', JSON.stringify(extent), 'current center', JSON.stringify(mapInstance.current?.getView().getCenter() || null), 'zoom', mapInstance.current?.getView().getZoom());
+        console.trace();
         console.log('MapCanvas: fitting to initial features extent', extent);
         if (mapInstance.current) {
           mapInstance.current.getView().fit(extent, {
@@ -63,6 +67,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     }
   }, [initialData, triggerChange]);
   useEffect(() => {
+    console.log('MapCanvas layerSettings useEffect triggered by deps change:', JSON.stringify(layerSettings));
+    console.trace();
     if (!mapInstance.current) return;
     console.log('MapCanvas: updating layer settings', layerSettings.baseLayer, 'cadastre:', layerSettings.showCadastre, 'opacity:', layerSettings.cadastreOpacity);
     
@@ -83,15 +89,20 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         cadastreLayerRef.current.setSource(getLayerSource('cadastre') as any);
       }
     }
-    
+
+    console.log('MapCanvas layerSettings restoring view: center to', JSON.stringify(center), 'zoom to', zoom, 'was center', JSON.stringify(view.getCenter()), 'zoom', view.getZoom());
+    console.trace();
     if (center) view.setCenter(center);
     view.setZoom(zoom || 18);
+    console.log('MapCanvas layerSettings restored view: now center', JSON.stringify(view.getCenter()), 'zoom', view.getZoom());
   }, [layerSettings]);
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
-      console.log('MapCanvas: animating view to targetLocation', targetLocation ? targetLocation.name : 'null');
       const view = mapInstance.current.getView();
       const coords = fromLonLat(targetLocation.coords);
+      console.log('MapCanvas targetLocation useEffect: animating to', targetLocation.name || 'null', 'coords', JSON.stringify(coords), 'current center', JSON.stringify(view.getCenter()), 'zoom', view.getZoom());
+      console.trace();
+      console.log('MapCanvas: animating view to targetLocation', targetLocation ? targetLocation.name : 'null');
       view.animate({ center: coords, zoom: 20, duration: 1200 });
       const pin = new Feature({ geometry: new Point(coords), name: targetLocation.name });
       pin.setStyle(new Style({
@@ -115,6 +126,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, [activeCatalogItem]);
 
   useEffect(() => {
+    console.log('MapCanvas interactions useEffect triggered: activeTool=', activeTool);
+    console.trace();
     if (!mapInstance.current) return;
     console.log('MapCanvas: changing interactions for activeTool:', activeTool);
     const map = mapInstance.current;
@@ -252,14 +265,50 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       controls: defaultControls({ zoom: false, rotate: false }),
     });
     mapInstance.current = map;
+    
+    const logViewChange = (evt: any) => {
+      const view = map.getView();
+      if (evt.target === view) {
+        console.log('MapCanvas VIEW CHANGE', evt.type, {
+          center: JSON.stringify(view.getCenter()),
+          resolution: view.getResolution(),
+          zoom: view.getZoom()
+        });
+        console.trace();
+      }
+    };
+    const logSizeChange = (evt: any) => {
+      console.log('MapCanvas MAP SIZE CHANGE:', JSON.stringify(map.getSize()));
+      console.trace();
+    };
+    const view = map.getView();
+    view.on('change:center', logViewChange);
+    view.on('change:resolution', logViewChange);
+    map.on('change:size', logSizeChange);
+    
+    console.log('MapCanvas initial updateSize called');
+    console.trace();
     map.updateSize();
     resizeObserverRef.current = new ResizeObserver(() => {
+      console.log('MapCanvas resizeObserver updateSize triggered');
+      console.trace();
       if (mapInstance.current) mapInstance.current.updateSize();
     });
     resizeObserverRef.current.observe(mapElement.current);
+    logViewChangeRef.current = logViewChange;
+    logSizeChangeRef.current = logSizeChange;
+
     return () => {
       if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
-      if (mapInstance.current) mapInstance.current.setTarget(undefined);
+      if (mapInstance.current && logViewChangeRef.current) {
+        const view = mapInstance.current.getView();
+        view.un('change:center', logViewChangeRef.current);
+        view.un('change:resolution', logViewChangeRef.current);
+        if (logSizeChangeRef.current) {
+          mapInstance.current.un('change:size', logSizeChangeRef.current);
+        }
+        mapInstance.current.setTarget(undefined);
+      }
     };
   }, []);
   return (
