@@ -1,6 +1,6 @@
+import React from 'react';
 import '@/lib/errorReporter';
 import { enableMapSet } from "immer";
-enableMapSet();
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -14,8 +14,16 @@ import '@/index.css'
 import { HomePage } from '@/pages/HomePage'
 import { EditorPage } from '@/pages/EditorPage'
 import { Toaster } from 'sonner';
-const queryClient = new QueryClient();
-
+// Initialize immer Map/Set support for OpenLayers feature handling
+enableMapSet();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 const routes = [
   {
     path: "/",
@@ -28,19 +36,14 @@ const routes = [
     errorElement: <RouteErrorBoundary />,
   },
 ];
-
-let router = createBrowserRouter(routes);
-if (import.meta.hot) {
-  router = import.meta.hot.data.router ?? createBrowserRouter(routes);
-  import.meta.hot.dispose((data) => {
-    data.router = router;
-  });
-}
+const router = createBrowserRouter(routes);
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={queryClient}>
-    <ErrorBoundary>
-      <RouterProvider router={router} />
-      <Toaster position="top-right" richColors closeButton />
-    </ErrorBoundary>
-  </QueryClientProvider>,
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <ErrorBoundary>
+        <RouterProvider router={router} />
+        <Toaster position="top-right" richColors closeButton />
+      </ErrorBoundary>
+    </QueryClientProvider>
+  </StrictMode>
 )

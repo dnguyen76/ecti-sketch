@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Leaf, Map as MapIcon, History, Loader2, Trash2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -60,7 +60,7 @@ export function HomePage() {
         <MapIcon size={160} />
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-12 md:py-20 lg:py-24 space-y-16">
+        <div className="py-8 md:py-10 lg:py-12 space-y-16">
           <section className="text-center space-y-6">
             <h1 className="animate-in fade-in-20 slide-in-from-top-12 duration-1000 text-6xl md:text-8xl text-sketch-heading text-forest">
               ECTI-Sketch
@@ -149,7 +149,7 @@ export function HomePage() {
                     >
                       <div className="aspect-video overflow-hidden -mx-6 -mt-6 mb-4 relative">
                         <img
-                          src={proj.thumbnail}
+                          src={proj.thumbnail ?? ''}
                           alt={proj.name}
                           className="w-full h-full object-cover filter sepia-[0.2] transition-transform group-hover:scale-105"
                         />
@@ -162,7 +162,7 @@ export function HomePage() {
                         <CardTitle className="text-xl font-display group-hover:text-forest transition-colors text-foreground">
                           {proj.name}
                         </CardTitle>
-                        <CardDescription>Édité le: {proj.date}</CardDescription>
+                        <CardDescription>Édité le: {proj.date ?? ''}</CardDescription>
                       </CardHeader>
                     </Card>
                     <Button
