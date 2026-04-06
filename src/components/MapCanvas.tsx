@@ -300,7 +300,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
 
   return (
     <div className="w-full h-full relative">
-      <div ref={mapElement} className="absolute inset-0 isolate grayscale-[0.05] contrast-[0.95] brightness-[1.02]" />
+      <div ref={mapElement} className="absolute inset-0 isolate contain-[layout_style_paint]" />
       <div className="absolute inset-0 pointer-events-none border-[16px] border-background border-double opacity-5" />
     </div>
   );
