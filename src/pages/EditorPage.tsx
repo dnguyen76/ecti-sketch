@@ -89,26 +89,16 @@ export function EditorPage() {
       // 2. Call secure server-side export endpoint
       const response = await api<ExportResponse>('/api/export', {
         method: 'POST',
-        headers: { 'X-ECTI-Client': 'ECTI-Sketch' },
         body: JSON.stringify({ projectId: id })
       });
-      // 3. Convert Base64 to Blob (CSP-safe download pattern)
-      const binaryString = atob(response.base64);
-      const bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-      }
-      const blob = new Blob([bytes], { type: 'text/csv;charset=utf-8' });
-      // 4. Trigger download
-      const url = window.URL.createObjectURL(blob);
+      // 3. Direct data: URL download (CSP-safe)
+      const dataUrl = `data:text/csv;charset=utf-8;base64,${response.base64}`;
       const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', response.filename);
+      link.href = dataUrl;
+      link.download = response.filename;
       document.body.appendChild(link);
       link.click();
-      // Cleanup
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
       toast.success('Rapport ECTI-Sketch exporté avec succès.', { id: exportToast });
     } catch (err) {
       console.error('Export Error:', err);

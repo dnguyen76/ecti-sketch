@@ -10,6 +10,7 @@ import { defaults as defaultControls } from 'ol/control';
 import { Draw, Select, Modify, Snap } from 'ol/interaction';
 import { Style, Stroke, Fill, Text, Icon, Circle as CircleStyle } from 'ol/style';
 import Point from 'ol/geom/Point';
+import { isEmpty } from 'ol/extent';
 import type { CatalogItem } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
 import { deserializeFeatures, getLayerSource, getGeometryTypeForItem } from '@/lib/utils';
@@ -29,8 +30,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const baseLayerRef = useRef<TileLayer<any> | null>(null);
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
-  const initialLoaded = useRef(false);
   const isMounted = useRef(true);
+  
+  const DEFAULT_FRANCE_EXTENT: [number,number,number,number] = [-800000, 5100000, 1400000, 7300000]; // Approx France EPSG:3857
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
   useEffect(() => {
     isMounted.current = true;
@@ -42,22 +44,30 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     }
   }, [onFeaturesChange]);
   useEffect(() => {
-    if (vectorSource.current && !initialLoaded.current && initialData) {
+    if (vectorSource.current && initialData) {
       const features = deserializeFeatures(initialData);
       vectorSource.current.clear();
       if (features.length > 0) {
         vectorSource.current.addFeatures(features);
-        const extent = vectorSource.current.getExtent();
-        if (mapInstance.current) {
-          mapInstance.current.getView().fit(extent, {
+      }
+      const extent = vectorSource.current.getExtent();
+      if (mapInstance.current) {
+        const view = mapInstance.current.getView();
+        if (!isEmpty(extent)) {
+          view.fit(extent, {
             padding: [100, 100, 100, 100],
             duration: 1000,
             maxZoom: 20
           });
+        } else {
+          view.fit(DEFAULT_FRANCE_EXTENT, {
+            padding: [100, 100, 100, 100],
+            duration: 1000,
+            maxZoom: 14
+          });
         }
-        triggerChange();
       }
-      initialLoaded.current = true;
+      triggerChange();
     }
   }, [initialData, triggerChange]);
   useEffect(() => {
