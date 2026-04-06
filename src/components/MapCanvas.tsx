@@ -158,6 +158,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     } else if (activeTool === 'select') {
       const select = new Select({
         style: (feature) => {
+          if (!feature) return null;
           const vectorLayer = map.getLayers().getArray().find(l => l instanceof VectorLayer && l.get('name') === 'main-vector') as VectorLayer<any>;
           if (!vectorLayer) return null;
           const baseStyle = vectorLayer.getStyle();
@@ -219,7 +220,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(snap);
       };
     }
-  }, [activeTool, triggerChange]);
+  }, [activeTool, triggerChange, activeCatalogItemRef]);
 
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
@@ -300,7 +301,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
 
   return (
     <div className="w-full h-full relative">
-      <div ref={mapElement} className="absolute inset-0 isolate contain-[layout_style_paint]" />
+      <div ref={mapElement} className="absolute inset-0" />
       <div className="absolute inset-0 pointer-events-none border-[16px] border-background border-double opacity-5" />
     </div>
   );
