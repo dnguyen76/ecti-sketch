@@ -88,7 +88,7 @@ export function CatalogSidebar({
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-      className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-5 gap-5 shadow-2xl lg:relative lg:translate-x-0 overflow-hidden"
+      className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-5 gap-5 shadow-2xl overflow-hidden"
     >
       <div className="flex items-center justify-between lg:hidden">
         <h3 className="font-display text-forest text-lg">Studio ECTI</h3>

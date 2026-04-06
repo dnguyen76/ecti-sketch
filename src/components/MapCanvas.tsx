@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import 'ol/ol.css';
 import { Map, View, Feature } from 'ol';
+import XYZ from 'ol/source/XYZ';
 import TileLayer from 'ol/layer/Tile';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
@@ -72,10 +73,16 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     console.log('MapCanvas: updating layer settings', layerSettings.baseLayer, 'cadastre:', layerSettings.showCadastre, 'opacity:', layerSettings.cadastreOpacity);
 
     if (baseLayerRef.current) {
-      const source = layerSettings.baseLayer === 'ign-ortho'
-        ? getLayerSource('ign-ortho')
-        : new OSM();
-      baseLayerRef.current.setSource(source as any);
+      const currentSource = baseLayerRef.current.getSource();
+      const targetType = layerSettings.baseLayer === 'ign-ortho' ? 'XYZ' : 'OSM';
+      if (currentSource && currentSource.constructor.name === targetType) {
+        console.log('MapCanvas: base layer source already matches, skipping setSource');
+      } else {
+        const source = layerSettings.baseLayer === 'ign-ortho'
+          ? getLayerSource('ign-ortho')
+          : new OSM();
+        baseLayerRef.current.setSource(source as any);
+      }
     }
     if (cadastreLayerRef.current) {
       cadastreLayerRef.current.setVisible(layerSettings.showCadastre);
