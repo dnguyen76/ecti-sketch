@@ -94,9 +94,9 @@ export function EditorPage() {
     saveMutation.mutate({ catalog: newCatalog });
   };
   const handleExportCSV = () => {
+    console.log('EditorPage handleExportCSV: features.length=', features.length);
     if (!features || features.length === 0) {
-      toast.warning('Le canevas est vide.');
-      return;
+      console.log('Export: no features, downloading empty CSV headers');
     }
     try {
       const csv = generateProjectCSV(features);
@@ -109,7 +109,7 @@ export function EditorPage() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success('Rapport ECTI-Sketch exporté.');
+      toast.success(features.length === 0 ? 'Rapport exporté (canevas vide).' : 'Rapport ECTI-Sketch exporté.');
     } catch (err) {
       toast.error('Erreur d\'export du rapport.');
     }

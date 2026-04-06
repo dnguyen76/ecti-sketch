@@ -68,14 +68,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, [initialData, triggerChange]);
   useEffect(() => {
     console.log('MapCanvas layerSettings useEffect triggered by deps change:', JSON.stringify(layerSettings));
-    console.trace();
     if (!mapInstance.current) return;
     console.log('MapCanvas: updating layer settings', layerSettings.baseLayer, 'cadastre:', layerSettings.showCadastre, 'opacity:', layerSettings.cadastreOpacity);
-    
-    const view = mapInstance.current!.getView();
-    const center = view.getCenter();
-    const zoom = view.getZoom();
-    
+
     if (baseLayerRef.current) {
       const source = layerSettings.baseLayer === 'ign-ortho'
         ? getLayerSource('ign-ortho')
@@ -89,12 +84,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         cadastreLayerRef.current.setSource(getLayerSource('cadastre') as any);
       }
     }
-
-    console.log('MapCanvas layerSettings restoring view: center to', JSON.stringify(center), 'zoom to', zoom, 'was center', JSON.stringify(view.getCenter()), 'zoom', view.getZoom());
-    console.trace();
-    if (center) view.setCenter(center);
-    view.setZoom(zoom || 18);
-    console.log('MapCanvas layerSettings restored view: now center', JSON.stringify(view.getCenter()), 'zoom', view.getZoom());
   }, [layerSettings]);
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
