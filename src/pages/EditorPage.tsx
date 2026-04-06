@@ -92,6 +92,7 @@ export function EditorPage() {
         body: JSON.stringify({ projectId: id })
       });
       // 3. Direct data: URL download (CSP-safe)
+      console.log('Export success - status: 200, filename:', response.filename, 'base64 size:', response.base64.length, 'download initiated');
       const dataUrl = `data:text/csv;charset=utf-8;base64,${response.base64}`;
       const link = document.createElement('a');
       link.href = dataUrl;
@@ -101,7 +102,7 @@ export function EditorPage() {
       document.body.removeChild(link);
       toast.success('Rapport ECTI-Sketch exporté avec succès.', { id: exportToast });
     } catch (err) {
-      console.error('Export Error:', err);
+      console.error('Export fetch failed:', err);
       toast.error('Erreur technique lors de l\'export du rapport.', { id: exportToast });
     }
   };

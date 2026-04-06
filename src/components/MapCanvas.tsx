@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback, useMemo } from 'react';
 import 'ol/ol.css';
 import { Map, View, Feature } from 'ol';
 import OSM from 'ol/source/OSM';
@@ -31,8 +31,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const isMounted = useRef(true);
-  
-  const DEFAULT_FRANCE_EXTENT: [number,number,number,number] = [-800000, 5100000, 1400000, 7300000]; // Approx France EPSG:3857
+
+  const DEFAULT_FRANCE_EXTENT = useMemo(() => [-800000, 5100000, 1400000, 7300000] as const, []);
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
   useEffect(() => {
     isMounted.current = true;
@@ -69,7 +69,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
       triggerChange();
     }
-  }, [initialData, triggerChange]);
+  }, [initialData, triggerChange, DEFAULT_FRANCE_EXTENT]);
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {
@@ -180,10 +180,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       });
       const selectHandler = (e: any) => {
         if (e.selected.length > 0) {
+          const selectedFeatures = select.getFeatures();
           setTimeout(() => {
             if (isMounted.current) {
               e.selected.forEach((f: any) => vectorSource.current.removeFeature(f));
-              select.getFeatures().clear();
+              selectedFeatures.clear();
               triggerChange();
             }
           }, 150);

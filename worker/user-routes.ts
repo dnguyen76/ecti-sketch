@@ -89,14 +89,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     // Audit log
     console.warn(`[EXPORT] Project: ${project.name}, Features: ${features.length}`);
     // Base64 encode for secure transfer in JSON
-    const encoder = new TextEncoder();
-    const data = encoder.encode(csvContent);
-    let binary = '';
-    const bytes = new Uint8Array(data);
-    for (let i = 0; i < bytes.byteLength; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    const base64 = btoa(binary);
+    const base64 = btoa(encodeURIComponent(csvContent).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode(parseInt(p1, 16))));
     return ok(c, {
       base64,
       filename: `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`
