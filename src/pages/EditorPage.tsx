@@ -4,7 +4,7 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
 import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home, CheckCircle2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn, serializeFeatures } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -68,12 +68,13 @@ export function EditorPage() {
   };
   const handleFinishProject = async () => {
     if (!id) return;
+    const exitToast = toast.loading('Sauvegarde finale en cours...');
     try {
       await handleSave();
-      toast.success('Croquis paysager sauvegardé.');
+      toast.success('Croquis paysager sauvegardé.', { id: exitToast });
       navigate('/');
     } catch (err) {
-      toast.error('Erreur lors du retour au carnet.');
+      toast.error('Erreur lors de la sauvegarde.', { id: exitToast });
     }
   };
   const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
@@ -82,16 +83,14 @@ export function EditorPage() {
   };
   const handleExportCSV = async () => {
     if (!id) return;
-    const exportToast = toast.loading('Génération du rapport ECTI-Sketch sur le serveur...');
+    const exportToast = toast.loading('Génération du rapport ECTI-Sketch...');
     try {
-      // 1. Force save first to ensure server has latest designData with Phase 16 projection metadata
       await handleSave();
-      const url = `/api/export?projectId=${id}`;
-      window.open(url, '_blank');
-      toast.success('Rapport ECTI-Sketch exporté avec succès (Plan Coté inclus).', { id: exportToast });
+      // Using location.assign for more reliable download behavior across browsers
+      window.location.assign(`/api/export?projectId=${id}`);
+      toast.success('Rapport prêt.', { id: exportToast });
     } catch (err) {
-      console.error('Export failed:', err);
-      toast.error('Erreur technique lors de l\'export du rapport.', { id: exportToast });
+      toast.error('Erreur technique lors de l\'export.', { id: exportToast });
     }
   };
   const tools = [
@@ -210,7 +209,7 @@ export function EditorPage() {
             layerSettings={layerSettings}
           />
         </div>
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {isSidebarOpen && (
             <CatalogSidebar
               isOpen={isSidebarOpen}

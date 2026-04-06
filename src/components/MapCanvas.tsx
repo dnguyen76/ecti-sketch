@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import 'ol/ol.css';
 import { Map, View, Feature } from 'ol';
-
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
 import TileLayer from 'ol/layer/Tile';
@@ -14,7 +13,6 @@ import { isEmpty } from 'ol/extent';
 import type { CatalogItem } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
 import { deserializeFeatures, getLayerSource, getGeometryTypeForItem } from '@/lib/utils';
-
 interface MapCanvasProps {
   activeTool: string;
   onFeaturesChange?: (features: any[]) => void;
@@ -23,7 +21,6 @@ interface MapCanvasProps {
   targetLocation?: { coords: [number, number], name: string } | null;
   layerSettings: LayerSettings;
 }
-
 export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCatalogItem, targetLocation, layerSettings }: MapCanvasProps) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<Map | null>(null);
@@ -33,24 +30,27 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const cadastreLayerRef = useRef<TileLayer<any> | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const isMounted = useRef(true);
-
+  const triggerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleResize = useCallback(() => {
     if (mapInstance.current) mapInstance.current.updateSize();
   }, []);
-
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
-
   useEffect(() => {
     isMounted.current = true;
-    return () => { isMounted.current = false; };
+    return () => { 
+      isMounted.current = false;
+      if (triggerTimeoutRef.current) clearTimeout(triggerTimeoutRef.current);
+    };
   }, []);
-
   const triggerChange = useCallback(() => {
-    if (isMounted.current && onFeaturesChange) {
-      onFeaturesChange(vectorSource.current.getFeatures());
-    }
+    if (triggerTimeoutRef.current) clearTimeout(triggerTimeoutRef.current);
+    // Debounce state updates to prevent collision during rapid geometry modifications
+    triggerTimeoutRef.current = setTimeout(() => {
+      if (isMounted.current && onFeaturesChange) {
+        onFeaturesChange(vectorSource.current.getFeatures());
+      }
+    }, 50);
   }, [onFeaturesChange]);
-
   useEffect(() => {
     if (vectorSource.current && initialData) {
       const features = deserializeFeatures(initialData);
@@ -63,22 +63,15 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         const view = mapInstance.current.getView();
         if (!isEmpty(extent)) {
           view.fit(extent, {
-            padding: [100, 100, 100, 100],
+            padding: [120, 120, 120, 120],
             duration: 1000,
             maxZoom: 20
-          });
-        } else {
-          view.fit([-800000, 5100000, 1400000, 7300000], {
-            padding: [100, 100, 100, 100],
-            duration: 1000,
-            maxZoom: 14
           });
         }
       }
       triggerChange();
     }
   }, [initialData, triggerChange]);
-
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {
@@ -94,7 +87,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     }
   }, [layerSettings]);
-
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
       const view = mapInstance.current.getView();
@@ -116,16 +108,13 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
-
   useEffect(() => {
     activeCatalogItemRef.current = activeCatalogItem;
   }, [activeCatalogItem]);
-
   useEffect(() => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [handleResize]);
-
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
@@ -134,15 +123,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap
     );
     toRemove.forEach(i => map.removeInteraction(i));
-
     if (activeTool === 'draw') {
       const type = activeCatalogItemRef.current ? getGeometryTypeForItem(activeCatalogItemRef.current.category) : 'Polygon';
       const draw = new Draw({ source: vectorSource.current, type: type as any });
       const drawEndHandler = (event: any) => {
         if (activeCatalogItemRef.current) {
-          event.feature.setProperties({
-            ...activeCatalogItemRef.current
-          });
+          event.feature.setProperties({ ...activeCatalogItemRef.current });
         }
         triggerChange();
       };
@@ -157,29 +143,38 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       };
     } else if (activeTool === 'select') {
       const select = new Select({
+        hitTolerance: 5,
         style: (feature) => {
           if (!feature) return null;
+          // Fallback selection highlight: bold forest-green with gold accent
+          const color = '#2D5A27';
+          const selectionStroke = new Stroke({ color: '#D4AC0D', width: 4 });
           const vectorLayer = map.getLayers().getArray().find(l => l instanceof VectorLayer && l.get('name') === 'main-vector') as VectorLayer<any>;
-          if (!vectorLayer) return null;
-          const baseStyle = vectorLayer.getStyle();
-          if (!baseStyle) return null;
-          const styles = (typeof baseStyle === 'function' ? baseStyle(feature, 1) : baseStyle) as any;
-          if (!styles) return null;
-          const styleArray = Array.isArray(styles) ? styles : [styles];
-          return styleArray.map((s: any) => {
-            const clone = s.clone();
-            const stroke = clone.getStroke();
-            if (stroke) {
-              stroke.setWidth((stroke.getWidth() || 1) + 3);
-              stroke.setColor('#D4AC0D');
-            }
-            return clone;
+          const baseStyleFunc = vectorLayer?.getStyle();
+          if (typeof baseStyleFunc === 'function') {
+            const styles = baseStyleFunc(feature, map.getView().getResolution() || 1);
+            const styleArray = Array.isArray(styles) ? styles : styles ? [styles] : [];
+            return styleArray.map((s: any) => {
+              const clone = s.clone();
+              const stroke = clone.getStroke();
+              if (stroke) {
+                stroke.setWidth((stroke.getWidth() || 2) + 2);
+                stroke.setColor('#D4AC0D');
+              } else {
+                clone.setStroke(selectionStroke);
+              }
+              return clone;
+            });
+          }
+          return new Style({
+            stroke: selectionStroke,
+            fill: new Fill({ color: 'rgba(212, 172, 13, 0.2)' })
           });
         }
       });
       const modify = new Modify({ features: select.getFeatures() });
-      const modifyEndHandler = () => triggerChange();
       const snap = new Snap({ source: vectorSource.current });
+      const modifyEndHandler = () => triggerChange();
       map.addInteraction(select);
       map.addInteraction(modify);
       map.addInteraction(snap);
@@ -200,31 +195,25 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       });
       const selectHandler = (e: any) => {
         if (e.selected.length > 0) {
-          const selectedFeatures = select.getFeatures();
           setTimeout(() => {
             if (isMounted.current) {
               e.selected.forEach((f: any) => vectorSource.current.removeFeature(f));
-              selectedFeatures.clear();
+              select.getFeatures().clear();
               triggerChange();
             }
           }, 150);
         }
       };
-      const snap = new Snap({ source: vectorSource.current });
       map.addInteraction(select);
-      map.addInteraction(snap);
       select.on('select', selectHandler);
       return () => {
         select.un('select', selectHandler);
         map.removeInteraction(select);
-        map.removeInteraction(snap);
       };
     }
   }, [activeTool, triggerChange]);
-
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
-
     const vectorLayer = new VectorLayer({
       source: vectorSource.current,
       style: (feature) => {
@@ -264,10 +253,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     });
     vectorLayer.set('name', 'main-vector');
-
     baseLayerRef.current = new TileLayer({ source: getLayerSource('osm') as any });
     cadastreLayerRef.current = new TileLayer({ visible: false, opacity: 0.5 });
-
     const map = new Map({
       layers: [
         baseLayerRef.current,
@@ -278,26 +265,15 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 18, maxZoom: 22 }),
       controls: defaultControls({ zoom: false, rotate: false }),
     });
-
     mapInstance.current = map;
     map.setTarget(mapElement.current);
-    map.updateSize();
-    setTimeout(() => {
-      if (mapInstance.current) mapInstance.current.updateSize();
-    }, 100);
-    setTimeout(() => {
-      if (mapInstance.current) {
-        requestAnimationFrame(() => {
-          if (mapInstance.current) mapInstance.current.updateSize();
-        });
-      }
-    }, 500);
-
+    // Multiple updateSize calls to ensure correct rendering after flex/sidebar layout shifts
+    setTimeout(() => map.updateSize(), 50);
+    setTimeout(() => map.updateSize(), 500);
     resizeObserverRef.current = new ResizeObserver(() => {
       if (mapInstance.current) mapInstance.current.updateSize();
     });
     resizeObserverRef.current.observe(mapElement.current);
-
     return () => {
       if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
       if (mapInstance.current) {
@@ -305,7 +281,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     };
   }, []);
-
   return (
     <div className="w-full h-full relative">
       <div ref={mapElement} className="absolute inset-0" />
@@ -313,4 +288,3 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     </div>
   );
 }
-//

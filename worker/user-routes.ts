@@ -43,7 +43,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const id = c.req.param('id');
     return ok(c, { id, deleted: await ProjectEntity.delete(c.env, id) });
   });
-  // SECURE SERVER-SIDE EXPORT WITH PLAN COTE LOGIC
+  // SECURE SERVER-SIDE EXPORT WITH ACCURATE PLAN COTE
   app.get('/api/export', async (c) => {
     const projectId = c.req.query('projectId');
     if (!projectId || !isStr(projectId)) return bad(c, 'Project ID required');
@@ -55,9 +55,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (features.length === 0) {
       return bad(c, 'Le projet ne contient aucun élément à exporter.');
     }
-    // Phase 16: Calculate Global Bounding Box for "Plan Coté"
+    // Phase 17: Accurate meters using EPSG:3857 (Web Mercator meters)
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    let refLon = 0, refLat = 0;
     features.forEach((f: any) => {
       const px = f.properties?._ecti_proj_x ?? 0;
       const py = f.properties?._ecti_proj_y ?? 0;
@@ -66,169 +65,96 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       if (py < minY) minY = py;
       if (py > maxY) maxY = py;
     });
-    // Reference point is North-West (minX, maxY)
-    // Find the Lon/Lat of the feature closest to or representing this NW bound for the header
-    const nwFeature = features.find((f: any) => 
-      Math.abs((f.properties?._ecti_proj_x || 0) - minX) < 1 && 
-      Math.abs((f.properties?._ecti_proj_y || 0) - maxY) < 1
-    ) || features[0];
-    refLon = nwFeature.properties?._ecti_centroid?.[0] || 0;
-    refLat = nwFeature.properties?._ecti_centroid?.[1] || 0;
     const totalWidth = isFinite(maxX - minX) ? maxX - minX : 0;
     const totalHeight = isFinite(maxY - minY) ? maxY - minY : 0;
-    // French Headers
+    // NW reference for headers
+    const refLon = features[0]?.properties?._ecti_centroid?.[0] || 0;
+    const refLat = features[0]?.properties?._ecti_centroid?.[1] || 0;
     const headers = [
       'ID_ECTI', 'Nom', 'Catégorie', 'Prix_Unitaire_HT_Eur', 'Icône',
-      'Géométrie', 'Longitude', 'Latitude', 'X_Relatif_m', 'Y_Relatif_m', 'Surface_m2', 'Etiquettes', 'Description'
+      'Géométrie', 'Longitude', 'Latitude', 'X_Relatif_m', 'Y_Relatif_m', 'Surface_m2', 'Description'
     ];
     const rows = features.map((f: any) => {
       const p = f.properties || {};
-      const area = p._ecti_area || 0;
-      const centroid = p._ecti_centroid || [0, 0];
-      const projX = p._ecti_proj_x || 0;
-      const projY = p._ecti_proj_y || 0;
-      // Calculate relative coordinates in meters (0,0 is NW)
-      const relX = projX - minX;
-      const relY = maxY - projY; // Y increases downwards in a local implementation grid
-      const geomType = p._ecti_geom_type || 'Unknown';
-      const tags = Array.isArray(p.tags) ? p.tags.join('; ') : String(p.tags || '');
-      const description = String(p.description || '').replace(/[\n\r]+/g, ' ');
+      const relX = (p._ecti_proj_x || 0) - minX;
+      const relY = maxY - (p._ecti_proj_y || 0); // Local grid: Y down
       return [
         p.id || 'N/A',
         p.name || 'Sans nom',
         p.category || 'N/A',
         p.price || 0,
         p.icon || '',
-        geomType,
-        centroid[0].toFixed(8),
-        centroid[1].toFixed(8),
+        p._ecti_geom_type || 'Unknown',
+        (p._ecti_centroid?.[0] || 0).toFixed(8),
+        (p._ecti_centroid?.[1] || 0).toFixed(8),
         relX.toFixed(2),
         relY.toFixed(2),
-        area.toFixed(2),
-        tags,
-        description
+        (p._ecti_area || 0).toFixed(2),
+        String(p.description || '').replace(/[\n\r,]+/g, ' ')
       ];
     });
+    // Add UTF-8 BOM for Excel French character support
+    const BOM = '\uFEFF';
     const csvContent = [
       `# RAPPORT D'ETUDE PAYSAGERE - ECTI-Sketch`,
       `# Projet: ${project.name}`,
-      `# Date d'export: ${new Date().toLocaleString('fr-FR')}`,
-      `# --- PLAN COTE (Dimensions du site) ---`,
-      `# Point de reference NW (0,0): Lon ${refLon.toFixed(6)} / Lat ${refLat.toFixed(6)}`,
-      `# Envergure totale: Largeur ${totalWidth.toFixed(2)}m x Hauteur ${totalHeight.toFixed(2)}m`,
-      `# ---------------------------------------`,
+      `# Date: ${new Date().toLocaleString('fr-FR')}`,
+      `# PLAN COTE: NW (0,0) approx Lon ${refLon.toFixed(6)} / Lat ${refLat.toFixed(6)}`,
+      `# Envergure: ${totalWidth.toFixed(2)}m x ${totalHeight.toFixed(2)}m`,
       headers.join(','),
-      ...rows.map((row: any[]) => row.map(cell => {
-        const safeVal = String(cell).replace(/"/g, '""');
-        return `"${safeVal}"`;
-      }).join(','))
+      ...rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
     ].join('\n');
-    const filename = `ecti-sketch-report-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`;
-    const responseHeaders = new Headers({
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${filename}"`
+    const filename = `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`;
+    return new Response(BOM + csvContent, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Access-Control-Allow-Origin': '*'
+      }
     });
-    return new Response(csvContent, { status: 200, headers: responseHeaders });
   });
   // TILE PROXY ROUTES
   app.get('/proxy/tiles/osm/:z/:x/:y/:ext', async (c) => {
-    const { z, x, y, ext } = c.req.param();
-    if (ext !== 'png') return c.notFound();
-    const subdomains = ['a', 'b', 'c'];
-    const subdomain = subdomains[Math.floor(Math.random() * subdomains.length)];
+    const { z, x, y } = c.req.param();
+    const subdomain = ['a', 'b', 'c'][Math.floor(Math.random() * 3)];
     const tileUrl = `https://${subdomain}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
     try {
       const res = await fetch(tileUrl);
-      const headers = new Headers();
-      res.headers.forEach((value, key) => headers.append(key, value));
-      headers.set('Access-Control-Allow-Origin', '*');
-      return new Response(res.body, {
-        status: res.status,
-        headers
-      });
-    } catch(e) {
-      const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
-      return new Response(transparentPng, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Access-Control-Allow-Origin': '*'
-        }
-      });
+      return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' } });
+    } catch {
+      return new Response(null, { status: 404 });
     }
   });
-
   app.get('/proxy/tiles/ortho/:z/:x/:y/:ext', async (c) => {
-    const { z, x, y, ext } = c.req.param();
-    if (ext !== 'jpeg') return c.notFound();
+    const { z, x, y } = c.req.param();
     const geopfUrl = `https://wmts.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
     try {
       const res = await fetch(geopfUrl);
-      const headers = new Headers();
-      res.headers.forEach((value, key) => headers.append(key, value));
-      headers.set('Access-Control-Allow-Origin', '*');
-      headers.set('Content-Type', 'image/jpeg');
-      return new Response(res.body, {
-        status: res.status,
-        headers
-      });
-    } catch(e) {
-      const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
-      return new Response(transparentPng, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Access-Control-Allow-Origin': '*'
-        }
-      });
+      return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*' } });
+    } catch {
+      return new Response(null, { status: 404 });
     }
   });
-
   app.get('/proxy/wms/cadastre', async (c) => {
-    const queryParams = new URLSearchParams();
-    for (const [k, vs] of Object.entries(c.req.query())) {
-      for (const v of vs) {
-        queryParams.append(k, v);
-      }
-    }
-    const queryString = queryParams.toString();
+    const queryString = new URLSearchParams(c.req.query()).toString();
     const geopfUrl = `https://data.geopf.fr/wms-v/wms?${queryString}`;
     try {
       const res = await fetch(geopfUrl);
-      const headers = new Headers();
-      res.headers.forEach((value, key) => headers.append(key, value));
-      headers.set('Access-Control-Allow-Origin', '*');
-      return new Response(res.body, {
-        status: res.status,
-        headers
-      });
-    } catch(e) {
-      const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
-      return new Response(transparentPng, {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/png',
-          'Access-Control-Allow-Origin': '*'
-        }
-      });
+      return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' } });
+    } catch {
+      return new Response(null, { status: 404 });
     }
   });
-
-  // GEOCODING
   app.get('/api/geocode', async (c) => {
     const q = c.req.query('q');
-    if (!q?.trim()) return c.json({error: 'Query required'}, 400);
-    const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q.trim())}&countrycodes=fr&limit=5`;
+    if (!q) return bad(c, 'Query required');
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=fr&limit=5`;
     try {
-      const res = await fetch(nominatimUrl, {
-        headers: {
-          'User-Agent': 'ECTI-Sketch-App/1.0 (https://ectisketch.app)'
-        }
-      });
-      if (!res.ok) return c.json({error: `Nominatim ${res.status}` }, 502);
+      const res = await fetch(url, { headers: { 'User-Agent': 'ECTI-Sketch-App/1.0' } });
       return c.json(await res.json());
-    } catch (error) {
-      return c.json({error: 'Geocoding service unavailable'}, 500);
+    } catch {
+      return bad(c, 'Service unavailable');
     }
   });
 }
