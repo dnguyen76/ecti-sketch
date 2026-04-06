@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import 'ol/ol.css';
 import { Map, View, Feature } from 'ol';
-import XYZ from 'ol/source/XYZ';
-import TileLayer from 'ol/layer/Tile';
+import OSM from 'ol/source/OSM';
 import VectorLayer from 'ol/layer/Vector';
 import VectorSource from 'ol/source/Vector';
-import OSM from 'ol/source/OSM';
+import TileLayer from 'ol/layer/Tile';
 import { fromLonLat } from 'ol/proj';
 import { defaults as defaultControls } from 'ol/control';
 import { Draw, Select, Modify, Snap } from 'ol/interaction';
@@ -64,16 +63,15 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {
-      const source = layerSettings.baseLayer === 'ign-ortho'
-        ? getLayerSource('ign-ortho')
-        : new OSM();
-      baseLayerRef.current.setSource(source as any);
+      const source = layerSettings.baseLayer === 'ign-ortho' ? getLayerSource('ign-ortho') : new OSM();
+      if (source) baseLayerRef.current.setSource(source as any);
     }
     if (cadastreLayerRef.current) {
       cadastreLayerRef.current.setVisible(layerSettings.showCadastre);
       cadastreLayerRef.current.setOpacity(layerSettings.cadastreOpacity);
       if (layerSettings.showCadastre && !cadastreLayerRef.current.getSource()) {
-        cadastreLayerRef.current.setSource(getLayerSource('cadastre') as any);
+        const source = getLayerSource('cadastre');
+        if (source) cadastreLayerRef.current.setSource(source as any);
       }
     }
   }, [layerSettings]);
@@ -116,13 +114,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       const drawEndHandler = (event: any) => {
         if (activeCatalogItemRef.current) {
           event.feature.setProperties({
-            id: activeCatalogItemRef.current!.id,
-            name: activeCatalogItemRef.current!.name,
-            category: activeCatalogItemRef.current!.category,
-            icon: activeCatalogItemRef.current!.icon,
-            price: activeCatalogItemRef.current!.price,
-            tags: activeCatalogItemRef.current!.tags,
-            description: activeCatalogItemRef.current!.description
+            ...activeCatalogItemRef.current
           });
         }
         triggerChange();
@@ -139,15 +131,18 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       const select = new Select({
         style: (feature) => {
           const vectorLayer = map.getLayers().getArray().find(l => l instanceof VectorLayer && l.get('name') === 'main-vector') as VectorLayer<any>;
-          const baseStyle = vectorLayer?.getStyle();
+          if (!vectorLayer) return null;
+          const baseStyle = vectorLayer.getStyle();
+          if (!baseStyle) return null;
           const styles = (typeof baseStyle === 'function' ? baseStyle(feature, 1) : baseStyle) as any;
+          if (!styles) return null;
           const styleArray = Array.isArray(styles) ? styles : [styles];
           return styleArray.map((s: any) => {
             const clone = s.clone();
             const stroke = clone.getStroke();
             if (stroke) {
-              stroke.setWidth(stroke.getWidth() + 3);
-              stroke.setColor('#D4AC0D'); // Sun-dark high visibility selection
+              stroke.setWidth((stroke.getWidth() || 1) + 3);
+              stroke.setColor('#D4AC0D');
             }
             return clone;
           });
@@ -166,7 +161,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(snap);
       };
     } else if (activeTool === 'erase') {
-      const select = new Select({ 
+      const select = new Select({
         multi: true,
         style: new Style({
           stroke: new Stroke({ color: '#ef4444', width: 4 }),
@@ -175,7 +170,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       });
       const selectHandler = (e: any) => {
         if (e.selected.length > 0) {
-          // Tactical brief pause for visual feedback before deletion
           setTimeout(() => {
             if (isMounted.current) {
               e.selected.forEach((f: any) => vectorSource.current.removeFeature(f));

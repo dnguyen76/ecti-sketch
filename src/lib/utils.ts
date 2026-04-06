@@ -4,7 +4,8 @@ import GeoJSON from 'ol/format/GeoJSON';
 import { Feature } from 'ol';
 import XYZ from 'ol/source/XYZ';
 import TileWMS from 'ol/source/TileWMS';
-import { getArea, toLonLat } from 'ol/sphere';
+import { getArea } from 'ol/sphere';
+import { toLonLat } from 'ol/proj';
 import { getCenter } from 'ol/extent';
 import type { CatalogCategory } from "@shared/types";
 export { getArea, toLonLat };
@@ -40,7 +41,6 @@ export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Po
  */
 export function serializeFeatures(features: Feature[]): any {
   if (!features || features.length === 0) return { type: 'FeatureCollection', features: [] };
-  // Clone features to avoid mutating original state in the map
   const processedFeatures = features.map(f => {
     const clone = f.clone();
     const geom = clone.getGeometry();
@@ -48,16 +48,13 @@ export function serializeFeatures(features: Feature[]): any {
     let area = 0;
     let centroidLonLat: number[] = [0, 0];
     if (geom) {
-      // Calculate Area (m2)
       if (type === 'Polygon' || type === 'MultiPolygon') {
         area = getArea(geom);
       }
-      // Calculate Centroid (WGS84)
       const extent = geom.getExtent();
       const center = getCenter(extent);
       centroidLonLat = toLonLat(center);
     }
-    // Inject metadata into properties for the server-side exporter
     clone.setProperties({
       ...clone.getProperties(),
       _ecti_area: area,
@@ -79,11 +76,10 @@ export function deserializeFeatures(geojson: any): Feature[] {
   if (!geojson || (geojson.type === 'FeatureCollection' && (!geojson.features || geojson.features.length === 0))) return [];
   const format = new GeoJSON();
   try {
-    const features = format.readFeatures(geojson, {
+    return format.readFeatures(geojson, {
       dataProjection: 'EPSG:4326',
       featureProjection: 'EPSG:3857',
     }) as Feature[];
-    return features;
   } catch (err) {
     console.error('Failed to deserialize features:', err);
     return [];
