@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Leaf, Map as MapIcon, ArrowRight, History, Loader2, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Leaf, Map as MapIcon, History, Loader2, Trash2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -85,12 +85,12 @@ export function HomePage() {
               </Button>
               <div className="flex items-center gap-2 text-xs font-bold text-forest uppercase tracking-widest opacity-70">
                 <Sparkles size={14} className="text-sun" />
-                <span>Inclus 80+ éléments professionnels ECTI</span>
+                <span>Inclus 100+ éléments professionnels ECTI</span>
               </div>
             </div>
           </section>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogContent className="sketch-border">
+            <DialogContent className="sketch-border bg-background">
               <DialogHeader>
                 <DialogTitle className="font-display text-2xl text-forest">Démarrer un projet ECTI-Sketch</DialogTitle>
                 <DialogDescription className="italic">
@@ -99,13 +99,13 @@ export function HomePage() {
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="name" className="font-bold text-xs uppercase tracking-widest">Nom du Projet</Label>
+                  <Label htmlFor="name" className="font-bold text-xs uppercase tracking-widest text-foreground">Nom du Projet</Label>
                   <Input
                     id="name"
                     value={projectName}
                     onChange={(e) => setProjectName(e.target.value)}
                     placeholder="Résidence Belle Vue"
-                    className="sketch-border bg-muted/20"
+                    className="sketch-border bg-muted/20 text-foreground"
                   />
                 </div>
               </div>
@@ -113,7 +113,7 @@ export function HomePage() {
                 <Button type="button" variant="outline" className="sketch-border" onClick={() => setDialogOpen(false)}>Annuler</Button>
                 <Button
                   type="button"
-                  className="sketch-border bg-forest hover:bg-forest-dark"
+                  className="sketch-border bg-forest hover:bg-forest-dark text-white"
                   disabled={!projectName?.trim() || createMutation.isPending}
                   onClick={() => createMutation.mutate(projectName.trim())}
                 >
@@ -125,7 +125,7 @@ export function HomePage() {
           </Dialog>
           <section className="space-y-8">
             <div className="flex items-center justify-between border-b-2 border-foreground/5 pb-2">
-              <h2 className="text-3xl text-sketch-heading flex items-center gap-2">
+              <h2 className="text-3xl text-sketch-heading flex items-center gap-2 text-foreground">
                 <History className="text-earth" />
                 Carnet de Croquis ECTI
               </h2>
@@ -145,7 +145,7 @@ export function HomePage() {
                     )}
                   >
                     <Card
-                      className="sketch-card overflow-hidden cursor-pointer hover:border-forest/30 transition-colors h-full"
+                      className="sketch-card overflow-hidden cursor-pointer hover:border-forest/30 transition-colors h-full bg-background"
                       onClick={() => navigate(`/editor/${proj.id}`)}
                     >
                       <div className="aspect-video overflow-hidden -mx-6 -mt-6 mb-4 relative">
@@ -160,7 +160,7 @@ export function HomePage() {
                         </div>
                       </div>
                       <CardHeader className="p-0">
-                        <CardTitle className="text-xl font-display group-hover:text-forest transition-colors">
+                        <CardTitle className="text-xl font-display group-hover:text-forest transition-colors text-foreground">
                           {proj.name}
                         </CardTitle>
                         <CardDescription>Édité le: {proj.date}</CardDescription>

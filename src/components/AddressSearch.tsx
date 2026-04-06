@@ -38,11 +38,13 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
         const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
           headers: {
-            // Identified User-Agent for Nominatim polite usage via backend proxy
             'X-ECTI-Client': 'ECTI-Sketch-App/1.0'
           }
         });
-        if (!response.ok) throw new Error('Service de localisation indisponible');
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Service de localisation indisponible: ${response.status} ${errorText}`);
+        }
         const data = await response.json();
         if (Array.isArray(data)) {
           setResults(data);
@@ -50,7 +52,7 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
         }
       } catch (error: any) {
         if (error.name === 'AbortError') return;
-        console.error('ECTI-Sketch Search error:', error);
+        console.error('ECTI-Sketch Search error:', error?.message || String(error));
       } finally {
         setIsLoading(false);
       }
@@ -78,8 +80,8 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
         setQuery('Ma Position Actuelle');
         setIsLoading(false);
       },
-      () => {
-        toast.error('Accès à la position refusé');
+      (error) => {
+        toast.error(`Accès à la position refusé: ${error.message}`);
         setIsLoading(false);
       }
     );
@@ -92,7 +94,7 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Chercher une adresse..."
-          className="pl-9 pr-20 sketch-border bg-background border-foreground/10 focus-visible:ring-forest h-10 text-xs shadow-sm"
+          className="pl-9 pr-20 sketch-border bg-background border-foreground/10 focus-visible:ring-forest h-10 text-xs shadow-sm text-foreground"
         />
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
           {isLoading ? (
@@ -131,7 +133,7 @@ export function AddressSearch({ onSelect, className }: AddressSearchProps) {
                   className="px-3 py-2.5 hover:bg-forest/5 cursor-pointer flex items-start gap-2.5 transition-colors border-b border-foreground/5 last:border-0"
                 >
                   <MapPin className="text-forest mt-0.5 shrink-0" size={14} />
-                  <span className="text-[11px] font-medium leading-tight line-clamp-2">{res.display_name}</span>
+                  <span className="text-[11px] font-medium leading-tight line-clamp-2 text-foreground">{res.display_name}</span>
                 </li>
               ))}
             </ul>

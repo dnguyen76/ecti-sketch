@@ -4,12 +4,12 @@ import type { CatalogItem, CatalogCategory } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsList, TabsTrigger } from '@/components/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, Map as MapIcon, Layers, Upload, FileSpreadsheet, X, Sparkles, HelpCircle } from 'lucide-react';
+import { Search, Check, Map as MapIcon, Layers, Upload, X, Sparkles, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
@@ -91,7 +91,7 @@ export function CatalogSidebar({
       className="absolute right-0 top-0 bottom-0 w-80 h-full bg-background border-l-2 border-foreground/5 z-[70] flex flex-col p-5 gap-5 shadow-2xl overflow-hidden"
     >
       <div className="flex items-center justify-between lg:hidden">
-        <h3 className="font-display text-forest text-lg">Studio ECTI</h3>
+        <h3 className="font-display text-forest text-lg text-foreground">Studio ECTI</h3>
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fermer">
           <X className="h-5 w-5" />
         </Button>
@@ -131,7 +131,7 @@ export function CatalogSidebar({
                     <Button
                       variant="outline"
                       size="icon"
-                      className="sketch-border h-10 w-10 shrink-0 hover:bg-forest hover:text-white transition-colors"
+                      className="sketch-border h-10 w-10 shrink-0 hover:bg-forest hover:text-white transition-colors bg-background"
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <Upload size={14} />
@@ -148,7 +148,7 @@ export function CatalogSidebar({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
               <Input
                 placeholder="Chercher plante, pierre, mobilier..."
-                className="pl-9 sketch-border bg-muted/20 border-foreground/5 focus-visible:ring-forest text-xs h-10"
+                className="pl-9 sketch-border bg-muted/20 border-foreground/5 focus-visible:ring-forest text-xs h-10 text-foreground"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -163,7 +163,7 @@ export function CatalogSidebar({
                 onClick={() => setCatalogFilter(cat as any)}
                 className={cn(
                   "text-[9px] uppercase font-bold tracking-tight h-7 px-3 sketch-border transition-all whitespace-nowrap",
-                  catalogFilter === cat ? "bg-forest text-white shadow-inner" : "text-muted-foreground hover:border-forest/50"
+                  catalogFilter === cat ? "bg-forest text-white shadow-inner" : "text-muted-foreground hover:border-forest/50 bg-background"
                 )}
               >
                 {cat === 'all' ? 'Tous' : cat === 'plant' ? 'Plantes' : cat === 'hardscape' ? 'Minéral' : cat === 'water' ? 'Eau' : 'Structures'}
@@ -190,7 +190,7 @@ export function CatalogSidebar({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-center">
-                        <h4 className="font-display text-[11px] truncate">{item.name}</h4>
+                        <h4 className="font-display text-[11px] truncate text-foreground">{item.name}</h4>
                         {selectedItem?.id === item.id && <Check size={12} className="text-forest animate-in zoom-in" />}
                       </div>
                       <div className="flex justify-between items-center mt-1">
@@ -228,12 +228,12 @@ export function CatalogSidebar({
                   key={base.id}
                   onClick={() => onLayerSettingsChange({ ...layerSettings, baseLayer: base.id as any })}
                   className={cn(
-                    "p-3 text-left sketch-border border-2 transition-all group",
+                    "p-3 text-left sketch-border border-2 transition-all group bg-background",
                     layerSettings.baseLayer === base.id ? "border-forest bg-forest/5" : "border-transparent hover:bg-muted/30"
                   )}
                 >
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-xs group-hover:text-forest transition-colors">{base.name}</span>
+                    <span className="font-bold text-xs group-hover:text-forest transition-colors text-foreground">{base.name}</span>
                     {layerSettings.baseLayer === base.id && <Check size={12} className="text-forest" />}
                   </div>
                   <p className="text-[9px] text-muted-foreground uppercase tracking-widest mt-0.5">{base.desc}</p>
@@ -247,7 +247,7 @@ export function CatalogSidebar({
             </h4>
             <div className="sketch-card p-4 space-y-4">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold cursor-pointer" htmlFor="cadastre-toggle">Cadastre (Parcelles)</Label>
+                <Label className="text-xs font-bold cursor-pointer text-foreground" htmlFor="cadastre-toggle">Cadastre (Parcelles)</Label>
                 <Switch
                   id="cadastre-toggle"
                   checked={layerSettings.showCadastre}

@@ -16,9 +16,11 @@ export function cn(...inputs: ClassValue[]) {
  * Essential for CSP-safe data URI downloads without Blobs.
  */
 export function toBase64(str: string): string {
-  return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => {
+  // Using encodeURIComponent + unescape pattern for broad UTF-8 support in btoa
+  const utf8Encoded = encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => {
     return String.fromCharCode(parseInt(p1, 16));
-  }));
+  });
+  return btoa(utf8Encoded);
 }
 /**
  * Returns the appropriate OpenLayers geometry type for a given catalog category.
