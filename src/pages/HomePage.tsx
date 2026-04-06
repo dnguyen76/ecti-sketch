@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Leaf, Map as MapIcon, History, Loader2, Trash2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,8 +22,8 @@ import { cn } from '@/lib/utils';
 export function HomePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [projectName, setProjectName] = React.useState('');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [projectName, setProjectName] = useState('');
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: () => api<{ items: Project[] }>('/api/projects').then(res => res.items),
