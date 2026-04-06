@@ -84,13 +84,13 @@ export function EditorPage() {
     if (!id) return;
     const exportToast = toast.loading('Génération du rapport ECTI-Sketch sur le serveur...');
     try {
-      // 1. Force save first to ensure server has latest designData with injected metadata
+      // 1. Force save first to ensure server has latest designData with Phase 16 projection metadata
       await handleSave();
-      // 2. Server-handled download via GET
+      // 2. Server-handled download via GET (includes Plan Coté dimensions)
       const url = `/api/export?projectId=${id}`;
       console.log('[EXPORT] Download initiated via window.open for', id);
       window.open(url, '_blank');
-      toast.success('Rapport ECTI-Sketch exporté avec succès.', { id: exportToast });
+      toast.success('Rapport ECTI-Sketch exporté avec succès (Plan Coté inclus).', { id: exportToast });
     } catch (err) {
       console.error('Export failed:', err);
       toast.error('Erreur technique lors de l\'export du rapport.', { id: exportToast });

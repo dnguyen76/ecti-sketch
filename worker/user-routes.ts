@@ -43,7 +43,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const id = c.req.param('id');
     return ok(c, { id, deleted: await ProjectEntity.delete(c.env, id) });
   });
-  // SECURE SERVER-SIDE EXPORT
+  // SECURE SERVER-SIDE EXPORT WITH PLAN COTE LOGIC
   app.get('/api/export', async (c) => {
     const projectId = c.req.query('projectId');
     if (!projectId || !isStr(projectId)) return bad(c, 'Project ID required');
@@ -52,15 +52,44 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const project = await entity.getState();
     const designData = project.designData;
     const features = designData?.features || [];
-    // Server-side CSV Generation using injected metadata
+    if (features.length === 0) {
+      return bad(c, 'Le projet ne contient aucun élément à exporter.');
+    }
+    // Phase 16: Calculate Global Bounding Box for "Plan Coté"
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    let refLon = 0, refLat = 0;
+    features.forEach((f: any) => {
+      const px = f.properties?._ecti_proj_x ?? 0;
+      const py = f.properties?._ecti_proj_y ?? 0;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    });
+    // Reference point is North-West (minX, maxY)
+    // Find the Lon/Lat of the feature closest to or representing this NW bound for the header
+    const nwFeature = features.find((f: any) => 
+      Math.abs((f.properties?._ecti_proj_x || 0) - minX) < 1 && 
+      Math.abs((f.properties?._ecti_proj_y || 0) - maxY) < 1
+    ) || features[0];
+    refLon = nwFeature.properties?._ecti_centroid?.[0] || 0;
+    refLat = nwFeature.properties?._ecti_centroid?.[1] || 0;
+    const totalWidth = maxX - minX;
+    const totalHeight = maxY - minY;
+    // French Headers
     const headers = [
-      'ECTI_ID', 'Nom_Element', 'Categorie', 'Prix_Unitaire_HT_Eur', 'Icone',
-      'Type_Geometrie', 'Longitude', 'Latitude', 'Surface_M2', 'Etiquettes', 'Description'
+      'ID_ECTI', 'Nom', 'Catégorie', 'Prix_Unitaire_HT_Eur', 'Icône',
+      'Géométrie', 'Longitude', 'Latitude', 'X_Relatif_m', 'Y_Relatif_m', 'Surface_m2', 'Etiquettes', 'Description'
     ];
     const rows = features.map((f: any) => {
       const p = f.properties || {};
       const area = p._ecti_area || 0;
       const centroid = p._ecti_centroid || [0, 0];
+      const projX = p._ecti_proj_x || 0;
+      const projY = p._ecti_proj_y || 0;
+      // Calculate relative coordinates in meters (0,0 is NW)
+      const relX = projX - minX;
+      const relY = maxY - projY; // Y increases downwards in a local implementation grid
       const geomType = p._ecti_geom_type || 'Unknown';
       const tags = Array.isArray(p.tags) ? p.tags.join('; ') : String(p.tags || '');
       const description = String(p.description || '').replace(/[\n\r]+/g, ' ');
@@ -73,25 +102,32 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         geomType,
         centroid[0].toFixed(8),
         centroid[1].toFixed(8),
+        relX.toFixed(2),
+        relY.toFixed(2),
         area.toFixed(2),
         tags,
         description
       ];
     });
     const csvContent = [
-      `# Export genere par ECTI-Sketch Cloud Worker - ${new Date().toISOString()}`,
+      `# RAPPORT D'ETUDE PAYSAGERE - ECTI-Sketch`,
+      `# Projet: ${project.name}`,
+      `# Date d'export: ${new Date().toLocaleString('fr-FR')}`,
+      `# --- PLAN COTE (Dimensions du site) ---`,
+      `# Point de reference NW (0,0): Lon ${refLon.toFixed(6)} / Lat ${refLat.toFixed(6)}`,
+      `# Envergure totale: Largeur ${totalWidth.toFixed(2)}m x Hauteur ${totalHeight.toFixed(2)}m`,
+      `# ---------------------------------------`,
       headers.join(','),
       ...rows.map((row: any[]) => row.map(cell => {
         const safeVal = String(cell).replace(/"/g, '""');
         return `"${safeVal}"`;
       }).join(','))
     ].join('\n');
-    const filename = `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`;
+    const filename = `ecti-sketch-report-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`;
     const responseHeaders = new Headers({
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="${filename}"`
     });
-    console.warn(`[EXPORT RAW CSV] Project "${project.name}" (${projectId}), Features: ${features.length}, size: ${csvContent.length}`);
     return new Response(csvContent, { status: 200, headers: responseHeaders });
   });
   // GEOCODING
@@ -105,9 +141,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
           'User-Agent': 'ECTI-Sketch-App/1.0 (https://ectisketch.app)'
         }
       });
-      if (!res.ok) {
-        return c.json({error: `Nominatim ${res.status}` }, 502);
-      }
+      if (!res.ok) return c.json({error: `Nominatim ${res.status}` }, 502);
       return c.json(await res.json());
     } catch (error) {
       return c.json({error: 'Geocoding service unavailable'}, 500);

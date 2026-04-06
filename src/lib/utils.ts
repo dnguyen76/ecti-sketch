@@ -14,7 +14,6 @@ export function cn(...inputs: ClassValue[]) {
 }
 /**
  * Encodes a string to Base64 in a way that is safe for UTF-8 characters (accents).
- * Essential for CSP-safe data URI downloads without Blobs.
  */
 export function toBase64(str: string): string {
   const utf8Encoded = encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => {
@@ -38,6 +37,7 @@ export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Po
 }
 /**
  * Serializes OpenLayers features to a GeoJSON object with injected metadata for server-side processing.
+ * Enhanced for Phase 16: Includes raw projection coordinates (EPSG:3857) for "Plan Coté".
  */
 export function serializeFeatures(features: Feature[]): any {
   if (!features || features.length === 0) return { type: 'FeatureCollection', features: [] };
@@ -47,18 +47,26 @@ export function serializeFeatures(features: Feature[]): any {
     const type = geom?.getType();
     let area = 0;
     let centroidLonLat: number[] = [0, 0];
+    let projX = 0;
+    let projY = 0;
     if (geom) {
       if (type === 'Polygon' || type === 'MultiPolygon') {
         area = getArea(geom);
       }
       const extent = geom.getExtent();
       const center = getCenter(extent);
+      // Raw projection coordinates (meters)
+      projX = center[0];
+      projY = center[1];
+      // Geographic coordinates
       centroidLonLat = toLonLat(center);
     }
     clone.setProperties({
       ...clone.getProperties(),
       _ecti_area: area,
       _ecti_centroid: centroidLonLat,
+      _ecti_proj_x: projX,
+      _ecti_proj_y: projY,
       _ecti_geom_type: type
     });
     return clone;
@@ -86,7 +94,7 @@ export function deserializeFeatures(geojson: any): Feature[] {
   }
 }
 /**
- * Geographic Layer Sources for IGN France (Géoplateforme)
+ * Geographic Layer Sources for IGN France
  */
 export const LAYER_SOURCES = {
   OSM: {
