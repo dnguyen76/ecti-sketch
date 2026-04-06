@@ -14,6 +14,7 @@ import { isEmpty } from 'ol/extent';
 import type { CatalogItem } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
 import { deserializeFeatures, getLayerSource, getGeometryTypeForItem } from '@/lib/utils';
+
 interface MapCanvasProps {
   activeTool: string;
   onFeaturesChange?: (features: any[]) => void;
@@ -22,6 +23,7 @@ interface MapCanvasProps {
   targetLocation?: { coords: [number, number], name: string } | null;
   layerSettings: LayerSettings;
 }
+
 export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCatalogItem, targetLocation, layerSettings }: MapCanvasProps) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<Map | null>(null);
@@ -37,15 +39,18 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, []);
 
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
+
   useEffect(() => {
     isMounted.current = true;
     return () => { isMounted.current = false; };
   }, []);
+
   const triggerChange = useCallback(() => {
     if (isMounted.current && onFeaturesChange) {
       onFeaturesChange(vectorSource.current.getFeatures());
     }
   }, [onFeaturesChange]);
+
   useEffect(() => {
     if (vectorSource.current && initialData) {
       const features = deserializeFeatures(initialData);
@@ -73,6 +78,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       triggerChange();
     }
   }, [initialData, triggerChange]);
+
   useEffect(() => {
     if (!mapInstance.current) return;
     if (baseLayerRef.current) {
@@ -88,6 +94,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     }
   }, [layerSettings]);
+
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
       const view = mapInstance.current.getView();
@@ -109,6 +116,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
+
   useEffect(() => {
     activeCatalogItemRef.current = activeCatalogItem;
   }, [activeCatalogItem]);
@@ -117,15 +125,16 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [handleResize]);
+
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
     const interactions = map.getInteractions().getArray();
-    const toRemove = interactions.filter(i => 
+    const toRemove = interactions.filter(i =>
       i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap
     );
     toRemove.forEach(i => map.removeInteraction(i));
-    const snap = new Snap({ source: vectorSource.current });
+
     if (activeTool === 'draw') {
       const type = activeCatalogItemRef.current ? getGeometryTypeForItem(activeCatalogItemRef.current.category) : 'Polygon';
       const draw = new Draw({ source: vectorSource.current, type: type as any });
@@ -137,6 +146,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         }
         triggerChange();
       };
+      const snap = new Snap({ source: vectorSource.current });
       map.addInteraction(draw);
       map.addInteraction(snap);
       draw.on('drawend', drawEndHandler);
@@ -168,6 +178,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       });
       const modify = new Modify({ features: select.getFeatures() });
       const modifyEndHandler = () => triggerChange();
+      const snap = new Snap({ source: vectorSource.current });
       map.addInteraction(select);
       map.addInteraction(modify);
       map.addInteraction(snap);
@@ -198,16 +209,21 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
           }, 150);
         }
       };
+      const snap = new Snap({ source: vectorSource.current });
       map.addInteraction(select);
+      map.addInteraction(snap);
       select.on('select', selectHandler);
       return () => {
         select.un('select', selectHandler);
         map.removeInteraction(select);
+        map.removeInteraction(snap);
       };
     }
   }, [activeTool, triggerChange]);
+
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
+
     const vectorLayer = new VectorLayer({
       source: vectorSource.current,
       style: (feature) => {
@@ -247,8 +263,10 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     });
     vectorLayer.set('name', 'main-vector');
+
     baseLayerRef.current = new TileLayer({ source: new OSM() });
     cadastreLayerRef.current = new TileLayer({ visible: false, opacity: 0.5 });
+
     const map = new Map({
       target: mapElement.current,
       layers: [
@@ -260,15 +278,18 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       view: new View({ center: fromLonLat([2.3522, 48.8566]), zoom: 18, maxZoom: 22 }),
       controls: defaultControls({ zoom: false, rotate: false }),
     });
+
     mapInstance.current = map;
     map.updateSize();
     setTimeout(() => {
       if (mapInstance.current) mapInstance.current.updateSize();
     }, 100);
+
     resizeObserverRef.current = new ResizeObserver(() => {
       if (mapInstance.current) mapInstance.current.updateSize();
     });
     resizeObserverRef.current.observe(mapElement.current);
+
     return () => {
       if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
       if (mapInstance.current) {
@@ -276,10 +297,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       }
     };
   }, []);
+
   return (
     <div className="w-full h-full relative">
-      <div ref={mapElement} className="absolute inset-0 grayscale-[0.05] contrast-[0.95] brightness-[1.02]" />
+      <div ref={mapElement} className="absolute inset-0 isolate grayscale-[0.05] contrast-[0.95] brightness-[1.02]" />
       <div className="absolute inset-0 pointer-events-none border-[16px] border-background border-double opacity-5" />
     </div>
   );
 }
+//
