@@ -81,7 +81,8 @@ function runSetupCommands() {
     "bun add ol@^10.2.1 xlsx@^0.18.5",
     "bun add xlsx@^0.18.5",
     "bun add ol xlsx lucide-react framer-motion",
-    "bun add xlsx"
+    "bun add xlsx",
+    "bun add lucide-react"
 ];
     
     if (commands.length === 0) {
