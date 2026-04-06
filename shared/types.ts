@@ -25,3 +25,7 @@ export interface User {
   id: string;
   name: string;
 }
+export interface ExportResponse {
+  base64: string;
+  filename: string;
+}

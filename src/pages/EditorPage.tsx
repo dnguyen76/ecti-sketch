@@ -6,12 +6,11 @@ import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn, serializeFeatures, toBase64 } from '@/lib/utils';
-import { generateProjectCSV } from '@/lib/export-helpers';
+import { cn, serializeFeatures } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { Project, CatalogItem } from '@shared/types';
+import type { Project, CatalogItem, ExportResponse } from '@shared/types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { motion, AnimatePresence } from 'framer-motion';
 export interface LayerSettings {
@@ -65,12 +64,12 @@ export function EditorPage() {
   }, []);
   const handleSave = async () => {
     if (!id) return;
-    saveMutation.mutate({ designData: serializeFeatures(features) });
+    return saveMutation.mutateAsync({ designData: serializeFeatures(features) });
   };
   const handleFinishProject = async () => {
     if (!id) return;
     try {
-      await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
+      await handleSave();
       toast.success('Croquis paysager sauvegardé.');
       navigate('/');
     } catch (err) {
@@ -81,26 +80,39 @@ export function EditorPage() {
     if (!id) return;
     saveMutation.mutate({ catalog: newCatalog });
   };
-  const handleExportCSV = () => {
-    if (!features || features.length === 0) {
-      toast.warning('Canevas vide : export du modèle de rapport uniquement.', {
-        icon: <AlertCircle className="text-sun h-4 w-4" />
-      });
-    }
+  const handleExportCSV = async () => {
+    if (!id) return;
+    const exportToast = toast.loading('Génération du rapport ECTI-Sketch sur le serveur...');
     try {
-      const csv = generateProjectCSV(features);
-      const base64Data = toBase64(csv);
+      // 1. Force save first to ensure server has latest designData with injected metadata
+      await handleSave();
+      // 2. Call secure server-side export endpoint
+      const response = await api<ExportResponse>('/api/export', {
+        method: 'POST',
+        headers: { 'X-ECTI-Client': 'ECTI-Sketch' },
+        body: JSON.stringify({ projectId: id })
+      });
+      // 3. Convert Base64 to Blob (CSP-safe download pattern)
+      const binaryString = atob(response.base64);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: 'text/csv;charset=utf-8' });
+      // 4. Trigger download
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = `data:text/csv;base64,${base64Data}`;
-      link.setAttribute('download', `ecti-sketch-${project?.name || id}.csv`);
+      link.href = url;
+      link.setAttribute('download', response.filename);
       document.body.appendChild(link);
       link.click();
-      link.remove();
-      if (features.length > 0) {
-        toast.success('Rapport ECTI-Sketch exporté avec succès.');
-      }
+      // Cleanup
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success('Rapport ECTI-Sketch exporté avec succès.', { id: exportToast });
     } catch (err) {
-      toast.error('Erreur technique lors de l\'export du rapport.');
+      console.error('Export Error:', err);
+      toast.error('Erreur technique lors de l\'export du rapport.', { id: exportToast });
     }
   };
   const tools = [

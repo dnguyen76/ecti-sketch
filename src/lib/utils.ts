@@ -4,8 +4,8 @@ import GeoJSON from 'ol/format/GeoJSON';
 import { Feature } from 'ol';
 import XYZ from 'ol/source/XYZ';
 import TileWMS from 'ol/source/TileWMS';
-import { getArea } from 'ol/sphere';
-import { toLonLat } from 'ol/proj';
+import { getArea, toLonLat } from 'ol/sphere';
+import { getCenter } from 'ol/extent';
 import type { CatalogCategory } from "@shared/types";
 export { getArea, toLonLat };
 export function cn(...inputs: ClassValue[]) {
@@ -16,7 +16,6 @@ export function cn(...inputs: ClassValue[]) {
  * Essential for CSP-safe data URI downloads without Blobs.
  */
 export function toBase64(str: string): string {
-  // Using encodeURIComponent + unescape pattern for broad UTF-8 support in btoa
   const utf8Encoded = encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => {
     return String.fromCharCode(parseInt(p1, 16));
   });
@@ -37,12 +36,38 @@ export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Po
   }
 }
 /**
- * Serializes OpenLayers features to a GeoJSON object.
+ * Serializes OpenLayers features to a GeoJSON object with injected metadata for server-side processing.
  */
 export function serializeFeatures(features: Feature[]): any {
   if (!features || features.length === 0) return { type: 'FeatureCollection', features: [] };
+  // Clone features to avoid mutating original state in the map
+  const processedFeatures = features.map(f => {
+    const clone = f.clone();
+    const geom = clone.getGeometry();
+    const type = geom?.getType();
+    let area = 0;
+    let centroidLonLat: number[] = [0, 0];
+    if (geom) {
+      // Calculate Area (m2)
+      if (type === 'Polygon' || type === 'MultiPolygon') {
+        area = getArea(geom);
+      }
+      // Calculate Centroid (WGS84)
+      const extent = geom.getExtent();
+      const center = getCenter(extent);
+      centroidLonLat = toLonLat(center);
+    }
+    // Inject metadata into properties for the server-side exporter
+    clone.setProperties({
+      ...clone.getProperties(),
+      _ecti_area: area,
+      _ecti_centroid: centroidLonLat,
+      _ecti_geom_type: type
+    });
+    return clone;
+  });
   const format = new GeoJSON();
-  return format.writeFeaturesObject(features, {
+  return format.writeFeaturesObject(processedFeatures, {
     dataProjection: 'EPSG:4326',
     featureProjection: 'EPSG:3857',
   });
