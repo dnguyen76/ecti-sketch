@@ -44,7 +44,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     }
   }, [onFeaturesChange]);
   useEffect(() => {
-    if (vectorSource.current && !initialLoaded.current) {
+    if (vectorSource.current && !initialLoaded.current && initialData) {
       const features = deserializeFeatures(initialData);
       console.log('MapCanvas post-load deserialized features:', features.length);
       vectorSource.current.clear();
