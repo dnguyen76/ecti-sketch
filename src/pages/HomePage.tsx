@@ -33,9 +33,10 @@ export function HomePage() {
       method: 'POST',
       body: JSON.stringify({ name }),
     }),
-    onSuccess: async () => {
+    onSuccess: async (data: Project) => {
       await queryClient.invalidateQueries({ queryKey: ['projects'] });
       toast.success('Projet ECTI-Sketch créé avec succès !');
+      navigate(`/editor/${data.id}`);
     },
     onError: (error: unknown) => toast.error(`Échec de création: ${String(error)}`),
     onSettled: () => {

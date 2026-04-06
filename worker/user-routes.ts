@@ -102,7 +102,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       `# PLAN COTE: NW (0,0) approx Lon ${refLon.toFixed(6)} / Lat ${refLat.toFixed(6)}`,
       `# Envergure: ${totalWidth.toFixed(2)}m x ${totalHeight.toFixed(2)}m`,
       headers.join(','),
-      ...rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      ...rows.map((r: any[]) => r.map((c: any) => `"${String(c).replace(/"/g, '""')}"`).join(','))
     ].join('\n');
     const filename = `ecti-sketch-${project.name.toLowerCase().replace(/\s+/g, '-')}.csv`;
     return new Response(BOM + csvContent, {
