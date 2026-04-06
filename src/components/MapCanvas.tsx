@@ -32,7 +32,10 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const isMounted = useRef(true);
 
-  
+  const handleResize = useCallback(() => {
+    if (mapInstance.current) mapInstance.current.updateSize();
+  }, []);
+
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
   useEffect(() => {
     isMounted.current = true;
@@ -109,6 +112,11 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   useEffect(() => {
     activeCatalogItemRef.current = activeCatalogItem;
   }, [activeCatalogItem]);
+
+  useEffect(() => {
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [handleResize]);
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
@@ -254,6 +262,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     });
     mapInstance.current = map;
     map.updateSize();
+    setTimeout(() => {
+      if (mapInstance.current) mapInstance.current.updateSize();
+    }, 100);
     resizeObserverRef.current = new ResizeObserver(() => {
       if (mapInstance.current) mapInstance.current.updateSize();
     });
