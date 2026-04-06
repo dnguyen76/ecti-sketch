@@ -48,8 +48,9 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       vectorSource.current.clear();
       if (features.length > 0) {
         vectorSource.current.addFeatures(features);
+        const extent = vectorSource.current.getExtent();
+        console.log('MapCanvas: fitting to initial features extent', extent);
         if (mapInstance.current) {
-          const extent = vectorSource.current.getExtent();
           mapInstance.current.getView().fit(extent, {
             padding: [100, 100, 100, 100],
             duration: 1000,
@@ -63,6 +64,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, [initialData, triggerChange]);
   useEffect(() => {
     if (!mapInstance.current) return;
+    console.log('MapCanvas: updating layer settings', layerSettings.baseLayer, 'cadastre:', layerSettings.showCadastre, 'opacity:', layerSettings.cadastreOpacity);
     if (baseLayerRef.current) {
       const source = layerSettings.baseLayer === 'ign-ortho'
         ? getLayerSource('ign-ortho')
@@ -79,6 +81,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   }, [layerSettings]);
   useEffect(() => {
     if (targetLocation && mapInstance.current) {
+      console.log('MapCanvas: animating view to targetLocation', targetLocation ? targetLocation.name : 'null');
       const view = mapInstance.current.getView();
       const coords = fromLonLat(targetLocation.coords);
       view.animate({ center: coords, zoom: 20, duration: 1200 });
@@ -105,6 +108,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
 
   useEffect(() => {
     if (!mapInstance.current) return;
+    console.log('MapCanvas: changing interactions for activeTool:', activeTool);
     const map = mapInstance.current;
     const interactions = map.getInteractions().getArray();
     const toRemove = interactions.filter(i =>
@@ -128,7 +132,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
           });
         }
         console.log('MapCanvas post-draw triggerChange features:', vectorSource.current.getFeatures().length);
-        setTimeout(triggerChange, 50);
+        triggerChange();
       };
       map.addInteraction(draw);
       map.addInteraction(snap);

@@ -36,6 +36,17 @@ export function EditorPage() {
     showCadastre: false,
     cadastreOpacity: 0.5,
   });
+
+  useEffect(() => { 
+    if (targetLocation) console.log('EditorPage: setTargetLocation to', targetLocation.name, targetLocation.coords); 
+    else console.log('EditorPage: setTargetLocation to null'); 
+  }, [targetLocation]);
+
+  useEffect(() => { console.log('EditorPage: sidebarTab changed to', sidebarTab); }, [sidebarTab]);
+
+  useEffect(() => { console.log('EditorPage: activeTool changed to', activeTool); }, [activeTool]);
+
+  useEffect(() => { console.log('EditorPage: layerSettings changed', layerSettings.baseLayer, layerSettings.showCadastre); }, [layerSettings]);
   useEffect(() => {
     if (isMobile !== undefined) {
       setIsSidebarOpen(prev => isMobile ? prev : true);
@@ -109,6 +120,7 @@ export function EditorPage() {
     { id: 'layers', icon: Layers, label: 'Calques' },
   ];
   const handleToolClick = (toolId: string) => {
+    console.log('EditorPage: handleToolClick toolId=', toolId);
     if (toolId === 'layers') {
       setSidebarTab('layers');
       setIsSidebarOpen(true);
@@ -229,10 +241,11 @@ export function EditorPage() {
               onLayerSettingsChange={setLayerSettings}
               projectCatalog={project.catalog}
               onCatalogUpdate={handleCatalogUpdate}
-              onSelectItem={(item) => {
-                setSelectedCatalogItem(item);
-                setActiveTool('draw');
-                if (isMobile) setIsSidebarOpen(false);
+              onSelectItem={(item) => { 
+                console.log('EditorPage: onCatalogSelect item=', item.name); 
+                setSelectedCatalogItem(item); 
+                setActiveTool('draw'); 
+                if (isMobile) setIsSidebarOpen(false); 
               }}
               onClearSelection={() => setSelectedCatalogItem(null)}
               selectedItem={selectedCatalogItem}
