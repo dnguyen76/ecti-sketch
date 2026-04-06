@@ -4,12 +4,12 @@ import type { CatalogItem, CatalogCategory } from '@shared/types';
 import type { LayerSettings } from '@/pages/EditorPage';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/tabs';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Search, Check, Map as MapIcon, Layers, Upload, FileSpreadsheet, X, Sparkles } from 'lucide-react';
+import { Search, Check, Map as MapIcon, Layers, Upload, FileSpreadsheet, X, Sparkles, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseCatalogExcel, generateSampleCatalogExcel } from '@/lib/export-helpers';
@@ -76,7 +76,7 @@ export function CatalogSidebar({
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }, 500);
-      toast.success("Catalogue Pro ECTI exporté !");
+      toast.success("Modèle ECTI Pro téléchargé.");
     } catch (err) {
       toast.error("Erreur de génération du catalogue.");
     }
@@ -96,11 +96,7 @@ export function CatalogSidebar({
           <X className="h-5 w-5" />
         </Button>
       </div>
-      <Tabs value={activeTab} onValueChange={(v) => {
-        onTabChange(v as any);
-        console.log('CatalogSidebar tab change to', v);
-        console.trace();
-      }} className="w-full">
+      <Tabs value={activeTab} onValueChange={(v) => onTabChange(v as any)} className="w-full">
         <TabsList className="grid grid-cols-2 bg-muted/30 p-1 sketch-border h-10">
           <TabsTrigger value="catalog" className="data-[state=active]:bg-forest data-[state=active]:text-white font-display text-[11px] uppercase tracking-wider transition-all">
             Catalogue
@@ -122,17 +118,12 @@ export function CatalogSidebar({
                       className="flex-1 sketch-border h-10 bg-forest hover:bg-forest-dark text-white hover:scale-[1.01] transition-all shadow-md gap-2 text-[10px] font-display uppercase tracking-widest relative overflow-hidden group"
                       onClick={handleDownloadSample}
                     >
-                      <Sparkles size={14} className="text-sun opacity-80 group-hover:opacity-100" />
-                      <span>Modèle ECTI Pro</span>
-                      <motion.div
-                        className="absolute inset-0 bg-white/5"
-                        animate={{ x: ['-100%', '200%'] }}
-                        transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-                      />
+                      <Sparkles size={14} className="text-sun animate-pulse" />
+                      <span>Modèle 100+ Pro</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Catalogue professionnel ECTI (80+ éléments)</p>
+                    <p>Catalogue professionnel complet (Plantes & Minéral)</p>
                   </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -147,7 +138,7 @@ export function CatalogSidebar({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Importer catalogue (.xlsx)</p>
+                    <p>Importer votre .xlsx</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -156,7 +147,7 @@ export function CatalogSidebar({
             <div className="relative group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-forest transition-colors" size={14} />
               <Input
-                placeholder="Chercher une plante, un pavé..."
+                placeholder="Chercher plante, pierre, mobilier..."
                 className="pl-9 sketch-border bg-muted/20 border-foreground/5 focus-visible:ring-forest text-xs h-10"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -175,7 +166,7 @@ export function CatalogSidebar({
                   catalogFilter === cat ? "bg-forest text-white shadow-inner" : "text-muted-foreground hover:border-forest/50"
                 )}
               >
-                {cat === 'all' ? 'Tous' : cat}
+                {cat === 'all' ? 'Tous' : cat === 'plant' ? 'Plantes' : cat === 'hardscape' ? 'Minéral' : cat === 'water' ? 'Eau' : 'Structures'}
               </Button>
             ))}
           </div>
@@ -212,10 +203,10 @@ export function CatalogSidebar({
               ))}
               {filteredItems.length === 0 && (
                 <div className="text-center py-12 px-4 border-2 border-dashed sketch-border opacity-60 bg-muted/5 space-y-4">
-                  <FileSpreadsheet className="mx-auto text-muted-foreground/40" size={48} />
+                  <HelpCircle className="mx-auto text-muted-foreground/40" size={48} />
                   <div className="space-y-1">
-                    <p className="text-sm font-display text-forest">Le terrain ECTI est vide...</p>
-                    <p className="text-[10px] text-muted-foreground italic">Essayez une autre recherche ou téléchargez le modèle ECTI Pro.</p>
+                    <p className="text-sm font-display text-forest">Aucun résultat trouvé...</p>
+                    <p className="text-[10px] text-muted-foreground italic">Essayez des termes comme "Chêne", "Lame" ou utilisez le filtre par catégorie.</p>
                   </div>
                 </div>
               )}
@@ -226,20 +217,16 @@ export function CatalogSidebar({
         <div className="flex flex-col gap-6 flex-1 overflow-y-auto pr-1">
           <div className="space-y-3">
             <h4 className="font-display text-xs text-forest flex items-center gap-2 uppercase tracking-widest">
-              <MapIcon size={16} /> Fond de carte
+              <MapIcon size={16} /> Fonds de Carte
             </h4>
             <div className="grid grid-cols-1 gap-2">
               {[
-                { id: 'osm', name: 'Plan de Ville', desc: 'Standard Vectoriel' },
-                { id: 'ign-ortho', name: 'Vue Satellite', desc: 'IGN Haute Précision' }
+                { id: 'osm', name: 'Plan Vectoriel', desc: 'Lisibilité & Rues' },
+                { id: 'ign-ortho', name: 'Vue Satellite IGN', desc: 'Précision Terrain' }
               ].map(base => (
                 <button
                   key={base.id}
-                  onClick={() => {
-                    console.log('CatalogSidebar layers: set baseLayer to', base.id);
-                    console.trace();
-                    onLayerSettingsChange({ ...layerSettings, baseLayer: base.id as any });
-                  }}
+                  onClick={() => onLayerSettingsChange({ ...layerSettings, baseLayer: base.id as any })}
                   className={cn(
                     "p-3 text-left sketch-border border-2 transition-all group",
                     layerSettings.baseLayer === base.id ? "border-forest bg-forest/5" : "border-transparent hover:bg-muted/30"
@@ -260,15 +247,11 @@ export function CatalogSidebar({
             </h4>
             <div className="sketch-card p-4 space-y-4">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold cursor-pointer" htmlFor="cadastre-toggle">Cadastre (France)</Label>
+                <Label className="text-xs font-bold cursor-pointer" htmlFor="cadastre-toggle">Cadastre (Parcelles)</Label>
                 <Switch
                   id="cadastre-toggle"
                   checked={layerSettings.showCadastre}
-                  onCheckedChange={(v) => {
-                    console.log('CatalogSidebar layers: set showCadastre to', v);
-                    console.trace();
-                    onLayerSettingsChange({ ...layerSettings, showCadastre: v });
-                  }}
+                  onCheckedChange={(v) => onLayerSettingsChange({ ...layerSettings, showCadastre: v })}
                 />
               </div>
               <AnimatePresence>
@@ -287,11 +270,7 @@ export function CatalogSidebar({
                       value={[layerSettings.cadastreOpacity * 100]}
                       max={100}
                       step={5}
-                      onValueChange={(v) => {
-                        console.log('CatalogSidebar layers: set cadastreOpacity to', v[0]/100);
-                        console.trace();
-                        onLayerSettingsChange({ ...layerSettings, cadastreOpacity: v[0] / 100 });
-                      }}
+                      onValueChange={(v) => onLayerSettingsChange({ ...layerSettings, cadastreOpacity: v[0] / 100 })}
                     />
                   </motion.div>
                 )}

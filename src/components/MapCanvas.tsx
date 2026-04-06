@@ -33,8 +33,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   const initialLoaded = useRef(false);
   const isMounted = useRef(true);
   const activeCatalogItemRef = useRef<CatalogItem | null>(null);
-  const logViewChangeRef = useRef<((evt: any) => void) | null>(null);
-  const logSizeChangeRef = useRef<((evt: any) => void) | null>(null);
   useEffect(() => {
     isMounted.current = true;
     return () => { isMounted.current = false; };
@@ -47,14 +45,10 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
   useEffect(() => {
     if (vectorSource.current && !initialLoaded.current && initialData) {
       const features = deserializeFeatures(initialData);
-      console.log('MapCanvas post-load deserialized features:', features.length);
       vectorSource.current.clear();
       if (features.length > 0) {
         vectorSource.current.addFeatures(features);
         const extent = vectorSource.current.getExtent();
-        console.log('MapCanvas initialData fit triggered: extent', JSON.stringify(extent), 'current center', JSON.stringify(mapInstance.current?.getView().getCenter() || null), 'zoom', mapInstance.current?.getView().getZoom());
-        console.trace();
-        console.log('MapCanvas: fitting to initial features extent', extent);
         if (mapInstance.current) {
           mapInstance.current.getView().fit(extent, {
             padding: [100, 100, 100, 100],
@@ -68,21 +62,12 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     }
   }, [initialData, triggerChange]);
   useEffect(() => {
-    console.log('MapCanvas layerSettings useEffect triggered by deps change:', JSON.stringify(layerSettings));
     if (!mapInstance.current) return;
-    console.log('MapCanvas: updating layer settings', layerSettings.baseLayer, 'cadastre:', layerSettings.showCadastre, 'opacity:', layerSettings.cadastreOpacity);
-
     if (baseLayerRef.current) {
-      const currentSource = baseLayerRef.current.getSource();
-      const targetType = layerSettings.baseLayer === 'ign-ortho' ? 'XYZ' : 'OSM';
-      if (currentSource && currentSource.constructor.name === targetType) {
-        console.log('MapCanvas: base layer source already matches, skipping setSource');
-      } else {
-        const source = layerSettings.baseLayer === 'ign-ortho'
-          ? getLayerSource('ign-ortho')
-          : new OSM();
-        baseLayerRef.current.setSource(source as any);
-      }
+      const source = layerSettings.baseLayer === 'ign-ortho'
+        ? getLayerSource('ign-ortho')
+        : new OSM();
+      baseLayerRef.current.setSource(source as any);
     }
     if (cadastreLayerRef.current) {
       cadastreLayerRef.current.setVisible(layerSettings.showCadastre);
@@ -96,9 +81,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     if (targetLocation && mapInstance.current) {
       const view = mapInstance.current.getView();
       const coords = fromLonLat(targetLocation.coords);
-      console.log('MapCanvas targetLocation useEffect: animating to', targetLocation.name || 'null', 'coords', JSON.stringify(coords), 'current center', JSON.stringify(view.getCenter()), 'zoom', view.getZoom());
-      console.trace();
-      console.log('MapCanvas: animating view to targetLocation', targetLocation ? targetLocation.name : 'null');
       view.animate({ center: coords, zoom: 20, duration: 1200 });
       const pin = new Feature({ geometry: new Point(coords), name: targetLocation.name });
       pin.setStyle(new Style({
@@ -116,19 +98,14 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       return () => clearTimeout(timeout);
     }
   }, [targetLocation]);
-
   useEffect(() => {
     activeCatalogItemRef.current = activeCatalogItem;
   }, [activeCatalogItem]);
-
   useEffect(() => {
-    console.log('MapCanvas interactions useEffect triggered: activeTool=', activeTool);
-    console.trace();
     if (!mapInstance.current) return;
-    console.log('MapCanvas: changing interactions for activeTool:', activeTool);
     const map = mapInstance.current;
     const interactions = map.getInteractions().getArray();
-    const toRemove = interactions.filter(i =>
+    const toRemove = interactions.filter(i => 
       i instanceof Draw || i instanceof Select || i instanceof Modify || i instanceof Snap
     );
     toRemove.forEach(i => map.removeInteraction(i));
@@ -148,7 +125,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
             description: activeCatalogItemRef.current!.description
           });
         }
-        console.log('MapCanvas post-draw triggerChange features:', vectorSource.current.getFeatures().length);
         triggerChange();
       };
       map.addInteraction(draw);
@@ -170,8 +146,8 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
             const clone = s.clone();
             const stroke = clone.getStroke();
             if (stroke) {
-              stroke.setWidth(stroke.getWidth() + 2);
-              stroke.setColor('#F4D03F');
+              stroke.setWidth(stroke.getWidth() + 3);
+              stroke.setColor('#D4AC0D'); // Sun-dark high visibility selection
             }
             return clone;
           });
@@ -190,12 +166,23 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(snap);
       };
     } else if (activeTool === 'erase') {
-      const select = new Select({ multi: true });
+      const select = new Select({ 
+        multi: true,
+        style: new Style({
+          stroke: new Stroke({ color: '#ef4444', width: 4 }),
+          fill: new Fill({ color: 'rgba(239, 68, 68, 0.4)' })
+        })
+      });
       const selectHandler = (e: any) => {
         if (e.selected.length > 0) {
-          e.selected.forEach((f: any) => vectorSource.current.removeFeature(f));
-          select.getFeatures().clear();
-          triggerChange();
+          // Tactical brief pause for visual feedback before deletion
+          setTimeout(() => {
+            if (isMounted.current) {
+              e.selected.forEach((f: any) => vectorSource.current.removeFeature(f));
+              select.getFeatures().clear();
+              triggerChange();
+            }
+          }, 150);
         }
       };
       map.addInteraction(select);
@@ -261,48 +248,14 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
       controls: defaultControls({ zoom: false, rotate: false }),
     });
     mapInstance.current = map;
-    
-    const logViewChange = (evt: any) => {
-      const view = map.getView();
-      if (evt.target === view) {
-        console.log('MapCanvas VIEW CHANGE', evt.type, {
-          center: JSON.stringify(view.getCenter()),
-          resolution: view.getResolution(),
-          zoom: view.getZoom()
-        });
-        console.trace();
-      }
-    };
-    const logSizeChange = (evt: any) => {
-      console.log('MapCanvas MAP SIZE CHANGE:', JSON.stringify(map.getSize()));
-      console.trace();
-    };
-    const view = map.getView();
-    view.on('change:center', logViewChange);
-    view.on('change:resolution', logViewChange);
-    map.on('change:size', logSizeChange);
-    
-    console.log('MapCanvas initial updateSize called');
-    console.trace();
     map.updateSize();
     resizeObserverRef.current = new ResizeObserver(() => {
-      console.log('MapCanvas resizeObserver updateSize triggered');
-      console.trace();
       if (mapInstance.current) mapInstance.current.updateSize();
     });
     resizeObserverRef.current.observe(mapElement.current);
-    logViewChangeRef.current = logViewChange;
-    logSizeChangeRef.current = logSizeChange;
-
     return () => {
       if (resizeObserverRef.current) resizeObserverRef.current.disconnect();
-      if (mapInstance.current && logViewChangeRef.current) {
-        const view = mapInstance.current.getView();
-        view.un('change:center', logViewChangeRef.current);
-        view.un('change:resolution', logViewChangeRef.current);
-        if (logSizeChangeRef.current) {
-          mapInstance.current.un('change:size', logSizeChangeRef.current);
-        }
+      if (mapInstance.current) {
         mapInstance.current.setTarget(undefined);
       }
     };

@@ -4,9 +4,9 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { CatalogSidebar } from '@/components/CatalogSidebar';
 import { AddressSearch } from '@/components/AddressSearch';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, Save, MousePointer2, Pencil, Eraser, Layers, Loader2, Menu, FileText, Home, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn, serializeFeatures } from '@/lib/utils';
+import { cn, serializeFeatures, toBase64 } from '@/lib/utils';
 import { generateProjectCSV } from '@/lib/export-helpers';
 import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -36,18 +36,6 @@ export function EditorPage() {
     showCadastre: false,
     cadastreOpacity: 0.5,
   });
-
-  useEffect(() => {
-    if (targetLocation) console.log('EditorPage: setTargetLocation to', targetLocation.name, targetLocation.coords);
-    else console.log('EditorPage: setTargetLocation to null');
-    console.trace();
-  }, [targetLocation]);
-
-  useEffect(() => { console.log('EditorPage: sidebarTab changed to', sidebarTab); console.trace(); }, [sidebarTab]);
-
-  useEffect(() => { console.log('EditorPage: activeTool changed to', activeTool); console.trace(); }, [activeTool]);
-
-  useEffect(() => { console.log('EditorPage: layerSettings changed', layerSettings.baseLayer, layerSettings.showCadastre); console.trace(); }, [layerSettings]);
   useEffect(() => {
     if (isMobile !== undefined) {
       setIsSidebarOpen(prev => isMobile ? prev : true);
@@ -83,10 +71,10 @@ export function EditorPage() {
     if (!id) return;
     try {
       await saveMutation.mutateAsync({ designData: serializeFeatures(features) });
-      toast.success('Design ECTI-Sketch sauvegardé avec succès.');
+      toast.success('Croquis paysager sauvegardé.');
       navigate('/');
     } catch (err) {
-      toast.error('Erreur lors de la clôture du projet.');
+      toast.error('Erreur lors du retour au carnet.');
     }
   };
   const handleCatalogUpdate = (newCatalog: CatalogItem[]) => {
@@ -94,24 +82,25 @@ export function EditorPage() {
     saveMutation.mutate({ catalog: newCatalog });
   };
   const handleExportCSV = () => {
-    console.log('EditorPage handleExportCSV: features.length=', features.length);
     if (!features || features.length === 0) {
-      console.log('Export: no features, downloading empty CSV headers');
+      toast.warning('Canevas vide : export du modèle de rapport uniquement.', {
+        icon: <AlertCircle className="text-sun h-4 w-4" />
+      });
     }
     try {
       const csv = generateProjectCSV(features);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
+      const base64Data = toBase64(csv);
       const link = document.createElement('a');
-      link.href = url;
+      link.href = `data:text/csv;base64,${base64Data}`;
       link.setAttribute('download', `ecti-sketch-${project?.name || id}.csv`);
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
-      toast.success(features.length === 0 ? 'Rapport exporté (canevas vide).' : 'Rapport ECTI-Sketch exporté.');
+      if (features.length > 0) {
+        toast.success('Rapport ECTI-Sketch exporté avec succès.');
+      }
     } catch (err) {
-      toast.error('Erreur d\'export du rapport.');
+      toast.error('Erreur technique lors de l\'export du rapport.');
     }
   };
   const tools = [
@@ -121,8 +110,6 @@ export function EditorPage() {
     { id: 'layers', icon: Layers, label: 'Calques' },
   ];
   const handleToolClick = (toolId: string) => {
-    console.log('EditorPage: handleToolClick toolId=', toolId);
-    console.trace();
     if (toolId === 'layers') {
       setSidebarTab('layers');
       setIsSidebarOpen(true);
@@ -145,9 +132,9 @@ export function EditorPage() {
   if (error || !project) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center space-y-4 p-8 sketch-card border-destructive/20">
-        <p className="font-display text-2xl text-destructive">Projet ECTI-Sketch introuvable</p>
+        <p className="font-display text-2xl text-destructive">Projet ECTI introuvable</p>
         <Button variant="outline" className="sketch-border" onClick={() => navigate('/')}>
-          Retour
+          Retour au Carnet
         </Button>
       </div>
     </div>
@@ -244,9 +231,7 @@ export function EditorPage() {
               projectCatalog={project.catalog}
               onCatalogUpdate={handleCatalogUpdate}
               onSelectItem={(item) => {
-                console.log('EditorPage: onCatalogSelect item=', item.name);
                 setSelectedCatalogItem(item);
-                console.trace();
                 setActiveTool('draw');
                 if (isMobile) setIsSidebarOpen(false);
               }}

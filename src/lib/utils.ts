@@ -12,6 +12,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 /**
+ * Encodes a string to Base64 in a way that is safe for UTF-8 characters (accents).
+ * Essential for CSP-safe data URI downloads without Blobs.
+ */
+export function toBase64(str: string): string {
+  return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => {
+    return String.fromCharCode(parseInt(p1, 16));
+  }));
+}
+/**
  * Returns the appropriate OpenLayers geometry type for a given catalog category.
  */
 export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Polygon' {
@@ -31,7 +40,6 @@ export function getGeometryTypeForItem(category: CatalogCategory): 'Point' | 'Po
 export function serializeFeatures(features: Feature[]): any {
   if (!features || features.length === 0) return { type: 'FeatureCollection', features: [] };
   const format = new GeoJSON();
-  console.log('serialize input len:', features?.length || 0);
   return format.writeFeaturesObject(features, {
     dataProjection: 'EPSG:4326',
     featureProjection: 'EPSG:3857',
@@ -48,7 +56,6 @@ export function deserializeFeatures(geojson: any): Feature[] {
       dataProjection: 'EPSG:4326',
       featureProjection: 'EPSG:3857',
     }) as Feature[];
-    console.log('deserialize success input/output len:', geojson?.features?.length || 0, features.length);
     return features;
   } catch (err) {
     console.error('Failed to deserialize features:', err);
