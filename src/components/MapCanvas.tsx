@@ -220,7 +220,7 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
         map.removeInteraction(snap);
       };
     }
-  }, [activeTool, triggerChange, activeCatalogItemRef]);
+  }, [activeTool, triggerChange]);
 
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return;
@@ -269,7 +269,6 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     cadastreLayerRef.current = new TileLayer({ visible: false, opacity: 0.5 });
 
     const map = new Map({
-      target: mapElement.current,
       layers: [
         baseLayerRef.current,
         cadastreLayerRef.current,
@@ -281,10 +280,18 @@ export function MapCanvas({ activeTool, onFeaturesChange, initialData, activeCat
     });
 
     mapInstance.current = map;
+    map.setTarget(mapElement.current);
     map.updateSize();
     setTimeout(() => {
       if (mapInstance.current) mapInstance.current.updateSize();
     }, 100);
+    setTimeout(() => {
+      if (mapInstance.current) {
+        requestAnimationFrame(() => {
+          if (mapInstance.current) mapInstance.current.updateSize();
+        });
+      }
+    }, 500);
 
     resizeObserverRef.current = new ResizeObserver(() => {
       if (mapInstance.current) mapInstance.current.updateSize();
