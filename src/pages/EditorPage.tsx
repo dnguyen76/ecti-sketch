@@ -86,9 +86,7 @@ export function EditorPage() {
     try {
       // 1. Force save first to ensure server has latest designData with Phase 16 projection metadata
       await handleSave();
-      // 2. Server-handled download via GET (includes Plan Coté dimensions)
       const url = `/api/export?projectId=${id}`;
-      console.log('[EXPORT] Download initiated via window.open for', id);
       window.open(url, '_blank');
       toast.success('Rapport ECTI-Sketch exporté avec succès (Plan Coté inclus).', { id: exportToast });
     } catch (err) {

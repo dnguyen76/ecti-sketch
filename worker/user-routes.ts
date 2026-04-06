@@ -138,7 +138,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const subdomain = subdomains[Math.floor(Math.random() * subdomains.length)];
     const tileUrl = `https://${subdomain}.tile.openstreetmap.org/${z}/${x}/${y}.png`;
     try {
-      console.log('Fetching tile from:', tileUrl);
       const res = await fetch(tileUrl);
       const headers = new Headers();
       res.headers.forEach((value, key) => headers.append(key, value));
@@ -148,7 +147,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         headers
       });
     } catch(e) {
-      console.error('Tile proxy failed for', tileUrl, e);
       const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
       return new Response(transparentPng, {
         status: 200,
@@ -165,7 +163,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (ext !== 'jpeg') return c.notFound();
     const geopfUrl = `https://wmts.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}`;
     try {
-      console.log('Fetching ortho tile from:', geopfUrl);
       const res = await fetch(geopfUrl);
       const headers = new Headers();
       res.headers.forEach((value, key) => headers.append(key, value));
@@ -176,7 +173,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         headers
       });
     } catch(e) {
-      console.error('Ortho tile proxy failed for', geopfUrl, e);
       const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
       return new Response(transparentPng, {
         status: 200,
@@ -198,7 +194,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const queryString = queryParams.toString();
     const geopfUrl = `https://data.geopf.fr/wms-v/wms?${queryString}`;
     try {
-      console.log('Fetching cadastre WMS from:', geopfUrl);
       const res = await fetch(geopfUrl);
       const headers = new Headers();
       res.headers.forEach((value, key) => headers.append(key, value));
@@ -208,7 +203,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         headers
       });
     } catch(e) {
-      console.error('Cadastre WMS proxy failed for', geopfUrl, e);
       const transparentPng = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,1,99,0,1,0,0,5,0,1,225,150,6,0,0,0,0]);
       return new Response(transparentPng, {
         status: 200,

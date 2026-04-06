@@ -1,5 +1,19 @@
 import React from 'react';
 import '@/lib/errorReporter';
+// Console filter to suppress noisy Vite/SourceMap warnings in development and production
+if (typeof window !== 'undefined') {
+  const originalWarn = console.warn;
+  console.warn = (...args: any[]) => {
+    if (
+      typeof args[0] === 'string' &&
+      (args[0].includes('No sources declared in this source map') ||
+       args[0].includes('Failed to load source map'))
+    ) {
+      return;
+    }
+    originalWarn(...args);
+  };
+}
 import { enableMapSet } from "immer";
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
