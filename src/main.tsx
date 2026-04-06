@@ -15,7 +15,8 @@ import { HomePage } from '@/pages/HomePage'
 import { EditorPage } from '@/pages/EditorPage'
 import { Toaster } from 'sonner';
 const queryClient = new QueryClient();
-const router = createBrowserRouter([
+
+const routes = [
   {
     path: "/",
     element: <HomePage />,
@@ -26,7 +27,15 @@ const router = createBrowserRouter([
     element: <EditorPage />,
     errorElement: <RouteErrorBoundary />,
   },
-]);
+];
+
+let router = createBrowserRouter(routes);
+if (import.meta.hot) {
+  router = import.meta.hot.data.router ?? createBrowserRouter(routes);
+  import.meta.hot.dispose((data) => {
+    data.router = router;
+  });
+}
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <ErrorBoundary>
